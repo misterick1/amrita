@@ -8,7 +8,7 @@ on:
         required: true
         default: 'QG7HF3'
       telegram_chat_id:
-        description: 'Твой Telegram Chat ID (необязательно, если есть в Secrets)'
+        description: 'Твой Telegram Chat ID (необязательно)'
         required: false
         default: ''
 
@@ -18,8 +18,60 @@ jobs:
     steps:
       - name: Generate Keys & Sign Verification Code
         run: |
-          pip install -q pynacl base58
-          python3 -  /dev/null
+          python3 - << 'EOF'
+          import os, json
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          from cryptography.hazmat.primitives import serialization
+
+          ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+          def b58encode(b):
+              n = int.from_bytes(b, 'big')
+              res = []
+              while n > 0:
+                  n, r = divmod(n, 58)
+                  res.append(ALPHABET[r])
+              pad = 0
+              for byte in b:
+                  if byte == 0: pad += 1
+                  else: break
+              return '1' * pad + ''.join(reversed(res))
+
+          os.makedirs("sfdp_keys", exist_ok=True)
+          code = "${{ github.event.inputs.verification_code }}".strip()
+
+          def make_keypair(filename):
+              sk = Ed25519PrivateKey.generate()
+              sk_bytes = sk.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
+              pk_bytes = sk.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+              with open(f"sfdp_keys/{filename}", "w") as f:
+                  json.dump(list(sk_bytes + pk_bytes), f)
+              pub_b58 = b58encode(pk_bytes)
+              header = b"\xffsolana offchain" + bytes([0, 0]) + len(code).to_bytes(2, "little")
+              sig_b58 = b58encode(sk.sign(header + code.encode("utf-8")))
+              return pub_b58, sig_b58
+
+          m_pub, m_sig = make_keypair("mainnet-validator-keypair.json")
+          t_pub, t_sig = make_keypair("testnet-validator-keypair.json")
+
+          print("==========================================")
+          print("1. Mainnet Pubkey (Поле 1):")
+          print(m_pub)
+          print("\n2. Mainnet Signature (Поле 2):")
+          print(m_sig)
+          print("\n3. Testnet Pubkey (Поле 3):")
+          print(t_pub)
+          print("\n4. Testnet Signature (Поле 4):")
+          print(t_sig)
+          print("==========================================")
+          EOF
+
+      - name: Send Private Keypairs to Telegram
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ github.event.inputs.telegram_chat_id || secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -n "$BOT_TOKEN" ] && [ -n "$CHAT_ID" ]; then
+            curl -s -F chat_id="$CHAT_ID" -F document=@"sfdp_keys/mainnet-validator-keypair.json" -F caption="Mainnet Identity Keypair" "https://telegram.org" > /dev/null
             curl -s -F chat_id="$CHAT_ID" -F document=@"sfdp_keys/testnet-validator-keypair.json" -F caption="Testnet Identity Keypair" "https://telegram.org" > /dev/null
             echo "Ключи успешно отправлены в Telegram!"
           else
