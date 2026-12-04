@@ -15,7 +15,6 @@ jobs:
       - name: Install Official Solana CLI
         run: |
           curl -sSfL https://anza.xyz | sh
-          export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
 
       - name: Generate Keys & Sign Verification Code
