@@ -6,7 +6,7 @@ on:
       verification_code:
         description: 'Код проверки со страницы Solana'
         required: true
-        default: 'QGHQTT'
+        default: 'VRGICH'
 
 jobs:
   generate-and-sign:
@@ -26,30 +26,24 @@ jobs:
               while n > 0:
                   n, r = divmod(n, 58)
                   res.append(ALPHABET[r])
-              pad = 0
-              for byte in b:
-                  if byte == 0:
-                      pad += 1
-                  else:
-                      break
-              return '1' * pad + ''.join(reversed(res))
+              return ''.join(reversed(res))
 
           os.makedirs("sfdp_keys", exist_ok=True)
           code = "${{ github.event.inputs.verification_code }}".strip()
+          header = b"\xffsolana offchain" + bytes([0, 0]) + len(code).to_bytes(2, "little")
+          msg = header + code.encode("utf-8")
 
           def make_keypair(filename):
               while True:
                   sk = Ed25519PrivateKey.generate()
                   pk_bytes = sk.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
-                  if pk_bytes[0] != 0:
+                  sig_bytes = sk.sign(msg)
+                  if pk_bytes[0] != 0 and sig_bytes[0] != 0:
                       break
               sk_bytes = sk.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
               with open(f"sfdp_keys/{filename}", "w") as f:
                   json.dump(list(sk_bytes + pk_bytes), f)
-              pub_b58 = b58encode(pk_bytes)
-              header = b"\xffsolana offchain" + bytes([0, 0]) + len(code).to_bytes(2, "little")
-              sig_b58 = b58encode(sk.sign(header + code.encode("utf-8")))
-              return pub_b58, sig_b58
+              return b58encode(pk_bytes), b58encode(sig_bytes)
 
           m_pub, m_sig = make_keypair("mainnet-validator-keypair.json")
           t_pub, t_sig = make_keypair("testnet-validator-keypair.json")
