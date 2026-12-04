@@ -6,59 +6,38 @@ on:
       verification_code:
         description: 'Код проверки со страницы Solana'
         required: true
-        default: 'VRGICH'
+        default: 'ZUO0XI'
 
 jobs:
   generate-and-sign:
     runs-on: ubuntu-latest
     steps:
+      - name: Download Official Agave Solana CLI
+        run: |
+          wget -q https://github.com
+          tar -xjf solana-release-x86_64-unknown-linux-gnu.tar.bz2
+          echo "$PWD/solana-release/bin" >> $GITHUB_PATH
+
       - name: Generate Keys & Sign Verification Code
         run: |
-          python3 - << 'EOF'
-          import os, json
-          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-          from cryptography.hazmat.primitives import serialization
+          mkdir -p sfdp_keys
+          solana-keygen new --no-bip39-passphrase --silent --outfile sfdp_keys/mainnet-validator-keypair.json
+          solana-keygen new --no-bip39-passphrase --silent --outfile sfdp_keys/testnet-validator-keypair.json
 
-          ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
-          def b58encode(b):
-              n = int.from_bytes(b, 'big')
-              res = []
-              while n > 0:
-                  n, r = divmod(n, 58)
-                  res.append(ALPHABET[r])
-              return ''.join(reversed(res))
-
-          os.makedirs("sfdp_keys", exist_ok=True)
-          code = "${{ github.event.inputs.verification_code }}".strip()
-          header = b"\xffsolana offchain" + bytes([0, 0]) + len(code).to_bytes(2, "little")
-          msg = header + code.encode("utf-8")
-
-          def make_keypair(filename):
-              while True:
-                  sk = Ed25519PrivateKey.generate()
-                  pk_bytes = sk.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
-                  sig_bytes = sk.sign(msg)
-                  if pk_bytes[0] != 0 and sig_bytes[0] != 0:
-                      break
-              sk_bytes = sk.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
-              with open(f"sfdp_keys/{filename}", "w") as f:
-                  json.dump(list(sk_bytes + pk_bytes), f)
-              return b58encode(pk_bytes), b58encode(sig_bytes)
-
-          m_pub, m_sig = make_keypair("mainnet-validator-keypair.json")
-          t_pub, t_sig = make_keypair("testnet-validator-keypair.json")
-
-          print("==========================================")
-          print("1. Mainnet Pubkey:")
-          print(m_pub)
-          print("\n2. Mainnet Signature:")
-          print(m_sig)
-          print("\n3. Testnet Pubkey:")
-          print(t_pub)
-          print("\n4. Testnet Signature:")
-          print(t_sig)
-          print("==========================================")
-          EOF
+          CODE="${{ github.event.inputs.verification_code }}"
+          echo "=========================================="
+          echo "1. Mainnet Pubkey:"
+          solana-keygen pubkey sfdp_keys/mainnet-validator-keypair.json
+          echo ""
+          echo "2. Mainnet Signature:"
+          solana sign-offchain-message "$CODE" --keypair sfdp_keys/mainnet-validator-keypair.json
+          echo ""
+          echo "3. Testnet Pubkey:"
+          solana-keygen pubkey sfdp_keys/testnet-validator-keypair.json
+          echo ""
+          echo "4. Testnet Signature:"
+          solana sign-offchain-message "$CODE" --keypair sfdp_keys/testnet-validator-keypair.json
+          echo "=========================================="
 
       - name: Save Keypairs to GitHub Artifacts
         uses: actions/upload-artifact@v4
