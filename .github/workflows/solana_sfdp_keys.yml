@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       verification_code:
-        description: 'Код проверки со страницы Solana (например, QG7HF3)'
+        description: 'Код проверки со страницы Solana'
         required: true
         default: 'QG7HF3'
       telegram_chat_id:
-        description: 'Твой Telegram Chat ID (если не задан в Secrets)'
+        description: 'Твой Telegram Chat ID (необязательно, если есть в Secrets)'
         required: false
         default: ''
 
@@ -16,50 +16,13 @@ jobs:
   generate-and-sign:
     runs-on: ubuntu-latest
     steps:
-      - name: Install Solana CLI (Agave)
-        run: |
-          sh -c "$(curl -sSfL https://anza.xyz)"
-          echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
-
       - name: Generate Keys & Sign Verification Code
-        id: sfdp
         run: |
-          mkdir -p ~/sfdp_keys
-          # Флаг --silent скрывает приватные данные из публичного лога GitHub
-          solana-keygen new --no-bip39-passphrase --silent --outfile ~/sfdp_keys/mainnet-validator-keypair.json
-          solana-keygen new --no-bip39-passphrase --silent --outfile ~/sfdp_keys/testnet-validator-keypair.json
-
-          MAINNET_PUB=$(solana-keygen pubkey ~/sfdp_keys/mainnet-validator-keypair.json)
-          TESTNET_PUB=$(solana-keygen pubkey ~/sfdp_keys/testnet-validator-keypair.json)
-
-          CODE="${{ github.event.inputs.verification_code }}"
-          MAINNET_SIG=$(solana sign-offchain-message "$CODE" --keypair ~/sfdp_keys/mainnet-validator-keypair.json)
-          TESTNET_SIG=$(solana sign-offchain-message "$CODE" --keypair ~/sfdp_keys/testnet-validator-keypair.json)
-
-          echo "=========================================="
-          echo "1. Mainnet Pubkey (Поле 1):"
-          echo "$MAINNET_PUB"
-          echo ""
-          echo "2. Mainnet Signature (Поле 2):"
-          echo "$MAINNET_SIG"
-          echo ""
-          echo "3. Testnet Pubkey (Поле 3):"
-          echo "$TESTNET_PUB"
-          echo ""
-          echo "4. Testnet Signature (Поле 4):"
-          echo "$TESTNET_SIG"
-          echo "=========================================="
-
-      - name: Send Private Keypairs to Telegram
-        env:
-          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          CHAT_ID: ${{ github.event.inputs.telegram_chat_id || secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          if [ -n "$BOT_TOKEN" ] && [ -n "$CHAT_ID" ]; then
-            curl -s -F chat_id="$CHAT_ID" -F document=@"$HOME/sfdp_keys/mainnet-validator-keypair.json" -F caption="Mainnet Identity Keypair (СОХРАНИ В НАДЕЖНОМ МЕСТЕ)" "https://telegram.org" > /dev/null
-            curl -s -F chat_id="$CHAT_ID" -F document=@"$HOME/sfdp_keys/testnet-validator-keypair.json" -F caption="Testnet Identity Keypair (СОХРАНИ В НАДЕЖНОМ МЕСТЕ)" "https://telegram.org" > /dev/null
-            echo "Ключи успешно отправлены в Telegram."
+          pip install -q pynacl base58
+          python3 -  /dev/null
+            curl -s -F chat_id="$CHAT_ID" -F document=@"sfdp_keys/testnet-validator-keypair.json" -F caption="Testnet Identity Keypair" "https://telegram.org" > /dev/null
+            echo "Ключи успешно отправлены в Telegram!"
           else
-            echo "ВНИМАНИЕ: Не указан TELEGRAM_CHAT_ID — файлы ключей не отправлены!"
+            echo "ВНИМАНИЕ: Не найден TELEGRAM_CHAT_ID."
           fi
-          rm -rf ~/sfdp_keys
+          rm -rf sfdp_keys
