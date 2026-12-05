@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       verification_code:
-        description: 'Код проверки со страницы Solana'
+        description: 'Актуальный код со страницы Solana (например, HZCYZC)'
         required: true
-        default: 'ZUO0XI'
+        type: string
 
 jobs:
   generate-and-sign:
@@ -24,23 +24,26 @@ jobs:
           solana-keygen new --no-bip39-passphrase --silent --outfile sfdp_keys/mainnet-validator-keypair.json
           solana-keygen new --no-bip39-passphrase --silent --outfile sfdp_keys/testnet-validator-keypair.json
 
-          CODE="${{ github.event.inputs.verification_code }}"
+          # Очищаем код от случайных пробелов при вводе с телефона
+          CODE=$(echo "${{ github.event.inputs.verification_code }}" | tr -d '[:space:]')
+
+          MAIN_PUB=$(solana-keygen pubkey sfdp_keys/mainnet-validator-keypair.json | tr -d '[:space:]')
+          MAIN_SIG=$(solana sign-offchain-message "$CODE" --keypair sfdp_keys/mainnet-validator-keypair.json | tr -d '[:space:]')
+          TEST_PUB=$(solana-keygen pubkey sfdp_keys/testnet-validator-keypair.json | tr -d '[:space:]')
+          TEST_SIG=$(solana sign-offchain-message "$CODE" --keypair sfdp_keys/testnet-validator-keypair.json | tr -d '[:space:]')
+
+          echo "=========================================="
+          echo "ПОДПИСАННЫЙ КОД: $CODE"
           echo "=========================================="
           echo "1. Mainnet Pubkey:"
-          solana-keygen pubkey sfdp_keys/mainnet-validator-keypair.json
+          echo "$MAIN_PUB"
           echo ""
           echo "2. Mainnet Signature:"
-          solana sign-offchain-message "$CODE" --keypair sfdp_keys/mainnet-validator-keypair.json
+          echo "$MAIN_SIG"
           echo ""
           echo "3. Testnet Pubkey:"
-          solana-keygen pubkey sfdp_keys/testnet-validator-keypair.json
+          echo "$TEST_PUB"
           echo ""
           echo "4. Testnet Signature:"
-          solana sign-offchain-message "$CODE" --keypair sfdp_keys/testnet-validator-keypair.json
+          echo "$TEST_SIG"
           echo "=========================================="
-
-      - name: Save Keypairs to GitHub Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: solana-validator-keypairs
-          path: sfdp_keys/*.json
