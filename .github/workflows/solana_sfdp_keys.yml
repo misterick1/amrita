@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       verification_code:
-        description: 'Актуальный код со страницы Solana (например, HZCYZC)'
+        description: 'Код проверки со страницы Solana'
         required: true
-        type: string
+        default: 'HZCYZC'
 
 jobs:
   generate-and-sign:
@@ -24,9 +24,7 @@ jobs:
           solana-keygen new --no-bip39-passphrase --silent --outfile sfdp_keys/mainnet-validator-keypair.json
           solana-keygen new --no-bip39-passphrase --silent --outfile sfdp_keys/testnet-validator-keypair.json
 
-          # Очищаем код от случайных пробелов при вводе с телефона
           CODE=$(echo "${{ github.event.inputs.verification_code }}" | tr -d '[:space:]')
-
           MAIN_PUB=$(solana-keygen pubkey sfdp_keys/mainnet-validator-keypair.json | tr -d '[:space:]')
           MAIN_SIG=$(solana sign-offchain-message "$CODE" --keypair sfdp_keys/mainnet-validator-keypair.json | tr -d '[:space:]')
           TEST_PUB=$(solana-keygen pubkey sfdp_keys/testnet-validator-keypair.json | tr -d '[:space:]')
