@@ -12,35 +12,43 @@ jobs:
   generate-and-sign:
     runs-on: ubuntu-latest
     steps:
-      - name: Install Official Solana CLI
-        run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
-          echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
-
       - name: Generate Keys & Sign Verification Code
         run: |
-          mkdir -p sfdp_keys
-          solana-keygen new --no-bip39-passphrase --silent --outfile sfdp_keys/mainnet-validator-keypair.json
-          solana-keygen new --no-bip39-passphrase --silent --outfile sfdp_keys/testnet-validator-keypair.json
+          pip install -q pynacl base58
+          python3 - << 'EOF'
+          import os, struct, base58
+          from nacl.signing import SigningKey
 
-          CODE=$(echo "${{ github.event.inputs.verification_code }}" | tr -d '[:space:]')
-          MAIN_PUB=$(solana-keygen pubkey sfdp_keys/mainnet-validator-keypair.json | tr -d '[:space:]')
-          MAIN_SIG=$(solana sign-offchain-message "$CODE" --keypair sfdp_keys/mainnet-validator-keypair.json | tr -d '[:space:]')
-          TEST_PUB=$(solana-keygen pubkey sfdp_keys/testnet-validator-keypair.json | tr -d '[:space:]')
-          TEST_SIG=$(solana sign-offchain-message "$CODE" --keypair sfdp_keys/testnet-validator-keypair.json | tr -d '[:space:]')
+          code = "${{ github.event.inputs.verification_code }}".strip().encode("utf-8")
 
-          echo "=========================================="
-          echo "ПОДПИСАННЫЙ КОД: $CODE"
-          echo "=========================================="
-          echo "1. Mainnet Pubkey:"
-          echo "$MAIN_PUB"
-          echo ""
-          echo "2. Mainnet Signature:"
-          echo "$MAIN_SIG"
-          echo ""
-          echo "3. Testnet Pubkey:"
-          echo "$TEST_PUB"
-          echo ""
-          echo "4. Testnet Signature:"
-          echo "$TEST_SIG"
-          echo "=========================================="
+          def sign_solana_offchain(sk, msg):
+              # Официальный формат Solana Off-Chain Message v0 (ASCII)
+              header = b"\xffsolana offchain" + bytes([0, 0]) + struct.pack("<H", len(msg))
+              payload = header + msg
+              sig = sk.sign(payload).signature
+              return base58.b58encode(sig).decode("utf-8")
+
+          sk_main = SigningKey.generate()
+          pub_main = base58.b58encode(bytes(sk_main.verify_key)).decode("utf-8")
+          sig_main = sign_solana_offchain(sk_main, code)
+
+          sk_test = SigningKey.generate()
+          pub_test = base58.b58encode(bytes(sk_test.verify_key)).decode("utf-8")
+          sig_test = sign_solana_offchain(sk_test, code)
+
+          print("==========================================")
+          print("ПОДПИСАННЫЙ КОД:", code.decode("utf-8"))
+          print("==========================================")
+          print("1. Mainnet Pubkey:")
+          print(pub_main)
+          print("")
+          print("2. Mainnet Signature:")
+          print(sig_main)
+          print("")
+          print("3. Testnet Pubkey:")
+          print(pub_test)
+          print("")
+          print("4. Testnet Signature:")
+          print(sig_test)
+          print("==========================================")
+          EOF
