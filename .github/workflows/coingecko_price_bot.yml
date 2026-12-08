@@ -11,46 +11,40 @@ jobs:
     steps:
       - name: Get prices and notify
         env:
-          CG_KEY: ${{ secrets.COINGECKO_API_KEY }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python3 - << 'EOF'
-          import os, json, subprocess, urllib.request
+          import os, json, urllib.request
 
-          cg_key = os.environ.get("CG_KEY", "").strip()
-          url = "https://coingecko.com"
-          cmd = ["curl", "-s", "-L", "--compressed", "-H", "accept: application/json", "-A", "curl/8.5.0"]
-          if cg_key:
-              cmd += ["-H", f"x-cg-demo-api-key: {cg_key}"]
-          cmd.append(url)
+          pairs = [
+              ("SOL-USDT", "Solana (SOL)"),
+              ("PI-USDT", "Pi Network (PI)"),
+              ("BTC-USDT", "Bitcoin (BTC)")
+          ]
 
-          raw = subprocess.check_output(cmd, timeout=20).decode("utf-8", errors="replace").strip()
-          lines = ["📊 <b>Курсы крипты:</b>\n"]
+          lines = ["📊 <b>Курсы крипты (OKX):</b>\n"]
 
-          if raw.startswith("{"):
-              res = json.loads(raw)
-              names = {"solana": "Solana (SOL)", "pi-network": "Pi Network (PI)", "bitcoin": "Bitcoin (BTC)"}
-              for coin_id, title in names.items():
-                  if coin_id in res:
-                      usd = res[coin_id].get("usd", 0)
-                      eur = res[coin_id].get("eur", 0)
-                      chg = res[coin_id].get("usd_24h_change", 0)
-                      lines.append(f"• <b>{title}:</b> ${usd:,.4f} / €{eur:,.4f} ({chg:+.2f}%)")
-          else:
-              print("CoinGecko blocked GitHub IP, using Kraken fallback. Raw:", raw[:120])
-              for pair, title in [("SOLUSD", "Solana (SOL)"), ("XBTUSD", "Bitcoin (BTC)")]:
-                  k_raw = subprocess.check_output(["curl", "-s", f"https://kraken.com{pair}"]).decode()
-                  k_data = list(json.loads(k_raw)["result"].values())[0]
-                  price = float(k_data["c"][0])
-                  lines.append(f"• <b>{title}:</b> ${price:,.2f}")
+          for inst_id, title in pairs:
+              try:
+                  url = f"https://okx.com{inst_id}"
+                  req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                  raw = urllib.request.urlopen(req, timeout=15).read().decode("utf-8")
+                  data = json.loads(raw).get("data", [])
+                  if data:
+                      last = float(data[0]["last"])
+                      open24 = float(data[0]["open24h"])
+                      chg = ((last - open24) / open24 * 100) if open24 else 0
+                      lines.append(f"• <b>{title}:</b> ${last:,.4f} ({chg:+.2f}%)")
+              except Exception as e:
+                  print(f"Skip {inst_id}:", e)
 
           text = "\n".join(lines)
           print(text)
 
           tg_token = os.environ.get("TG_TOKEN", "").strip()
           tg_chat = os.environ.get("TG_CHAT", "").strip()
-          if tg_token and tg_chat:
+          if tg_token and tg_chat and len(lines) > 1:
               req = urllib.request.Request(
                   f"https://telegram.org{tg_token}/sendMessage",
                   data=json.dumps({"chat_id": tg_chat, "text": text, "parse_mode": "HTML"}).encode("utf-8"),
