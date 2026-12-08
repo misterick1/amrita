@@ -13,6 +13,7 @@ jobs:
         env:
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
           python3 - << 'EOF'
           import os, json, urllib.request
@@ -23,7 +24,8 @@ jobs:
               ("BTC-USDT", "Bitcoin (BTC)")
           ]
 
-          lines = ["📊 <b>Курсы крипты (OKX):</b>\n"]
+          tg_lines = ["📊 <b>Курсы крипты (OKX):</b>\n"]
+          dc_lines = ["📊 **Курсы крипты (OKX):**\n"]
 
           for inst_id, title in pairs:
               try:
@@ -35,20 +37,32 @@ jobs:
                       last = float(data[0]["last"])
                       open24 = float(data[0]["open24h"])
                       chg = ((last - open24) / open24 * 100) if open24 else 0
-                      lines.append(f"• <b>{title}:</b> ${last:,.4f} ({chg:+.2f}%)")
+                      tg_lines.append(f"• <b>{title}:</b> ${last:,.4f} ({chg:+.2f}%)")
+                      dc_lines.append(f"• **{title}:** ${last:,.4f} ({chg:+.2f}%)")
               except Exception as e:
                   print(f"Skip {inst_id}:", e)
 
-          text = "\n".join(lines)
-          print(text)
+          if len(tg_lines) > 1:
+              tg_text = "\n".join(tg_lines)
+              dc_text = "\n".join(dc_lines)
+              print(dc_text)
 
-          tg_token = os.environ.get("TG_TOKEN", "").strip()
-          tg_chat = os.environ.get("TG_CHAT", "").strip()
-          if tg_token and tg_chat and len(lines) > 1:
-              req = urllib.request.Request(
-                  f"https://telegram.org{tg_token}/sendMessage",
-                  data=json.dumps({"chat_id": tg_chat, "text": text, "parse_mode": "HTML"}).encode("utf-8"),
-                  headers={"Content-Type": "application/json"}
-              )
-              urllib.request.urlopen(req, timeout=15)
+              tg_token = os.environ.get("TG_TOKEN", "").strip()
+              tg_chat = os.environ.get("TG_CHAT", "").strip()
+              if tg_token and tg_chat:
+                  req = urllib.request.Request(
+                      f"https://telegram.org{tg_token}/sendMessage",
+                      data=json.dumps({"chat_id": tg_chat, "text": tg_text, "parse_mode": "HTML"}).encode("utf-8"),
+                      headers={"Content-Type": "application/json"}
+                  )
+                  urllib.request.urlopen(req, timeout=15)
+
+              discord_url = os.environ.get("DISCORD_URL", "").strip()
+              if discord_url:
+                  req = urllib.request.Request(
+                      discord_url,
+                      data=json.dumps({"content": dc_text, "username": "Price Monitor"}).encode("utf-8"),
+                      headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+                  )
+                  urllib.request.urlopen(req, timeout=15)
           EOF
