@@ -18,17 +18,31 @@ jobs:
           python3 - << 'EOF'
           import os, requests
 
-          res = requests.get(
+          headers = {
+              "accept": "application/json",
+              "User-Agent": "Mozilla/5.0 (compatible; PriceMonitor/1.0)"
+          }
+          cg_key = os.environ.get("CG_KEY", "").strip()
+          if cg_key:
+              headers["x-cg-demo-api-key"] = cg_key
+
+          resp = requests.get(
               "https://coingecko.com",
               params={
                   "ids": "solana,pi-network,bitcoin",
                   "vs_currencies": "usd,eur",
                   "include_24hr_change": "true"
               },
-              headers={"x-cg-demo-api-key": os.environ["CG_KEY"]},
+              headers=headers,
               timeout=15
-          ).json()
+          )
 
+          print("Status:", resp.status_code)
+          if resp.status_code != 200:
+              print("Response:", resp.text[:300])
+              raise SystemExit(1)
+
+          res = resp.json()
           lines = ["📊 <b>Курсы крипты (CoinGecko):</b>\n"]
           names = {"solana": "Solana (SOL)", "pi-network": "Pi Network (PI)", "bitcoin": "Bitcoin (BTC)"}
           for coin_id, title in names.items():
