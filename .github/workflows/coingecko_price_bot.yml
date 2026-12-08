@@ -1,0 +1,50 @@
+name: CoinGecko Price Monitor
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */6 * * *'
+
+jobs:
+  fetch-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get prices and notify
+        env:
+          CG_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 - << 'EOF'
+          import os, requests
+
+          res = requests.get(
+              "https://coingecko.com",
+              params={
+                  "ids": "solana,pi-network,bitcoin",
+                  "vs_currencies": "usd,eur",
+                  "include_24hr_change": "true"
+              },
+              headers={"x-cg-demo-api-key": os.environ["CG_KEY"]},
+              timeout=15
+          ).json()
+
+          lines = ["📊 <b>Курсы крипты (CoinGecko):</b>\n"]
+          names = {"solana": "Solana (SOL)", "pi-network": "Pi Network (PI)", "bitcoin": "Bitcoin (BTC)"}
+          for coin_id, title in names.items():
+              if coin_id in res:
+                  usd = res[coin_id].get("usd", 0)
+                  eur = res[coin_id].get("eur", 0)
+                  chg = res[coin_id].get("usd_24h_change", 0)
+                  lines.append(f"• <b>{title}:</b> ${usd:,.4f} / €{eur:,.4f} ({chg:+.2f}%)")
+
+          text = "\n".join(lines)
+          print(text)
+
+          if os.environ.get("TG_TOKEN") and os.environ.get("TG_CHAT"):
+              requests.post(
+                  f"https://telegram.org{os.environ['TG_TOKEN']}/sendMessage",
+                  json={"chat_id": os.environ["TG_CHAT"], "text": text, "parse_mode": "HTML"},
+                  timeout=15
+              )
+          EOF
