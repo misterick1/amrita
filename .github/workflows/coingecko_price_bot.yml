@@ -16,49 +16,45 @@ jobs:
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python3 - << 'EOF'
-          import os, requests
+          import os, json, subprocess, urllib.request
 
-          headers = {
-              "accept": "application/json",
-              "User-Agent": "Mozilla/5.0 (compatible; PriceMonitor/1.0)"
-          }
           cg_key = os.environ.get("CG_KEY", "").strip()
+          url = "https://coingecko.com"
+          cmd = ["curl", "-s", "-L", "--compressed", "-H", "accept: application/json", "-A", "curl/8.5.0"]
           if cg_key:
-              headers["x-cg-demo-api-key"] = cg_key
+              cmd += ["-H", f"x-cg-demo-api-key: {cg_key}"]
+          cmd.append(url)
 
-          resp = requests.get(
-              "https://coingecko.com",
-              params={
-                  "ids": "solana,pi-network,bitcoin",
-                  "vs_currencies": "usd,eur",
-                  "include_24hr_change": "true"
-              },
-              headers=headers,
-              timeout=15
-          )
+          raw = subprocess.check_output(cmd, timeout=20).decode("utf-8", errors="replace").strip()
+          lines = ["📊 <b>Курсы крипты:</b>\n"]
 
-          print("Status:", resp.status_code)
-          if resp.status_code != 200:
-              print("Response:", resp.text[:300])
-              raise SystemExit(1)
-
-          res = resp.json()
-          lines = ["📊 <b>Курсы крипты (CoinGecko):</b>\n"]
-          names = {"solana": "Solana (SOL)", "pi-network": "Pi Network (PI)", "bitcoin": "Bitcoin (BTC)"}
-          for coin_id, title in names.items():
-              if coin_id in res:
-                  usd = res[coin_id].get("usd", 0)
-                  eur = res[coin_id].get("eur", 0)
-                  chg = res[coin_id].get("usd_24h_change", 0)
-                  lines.append(f"• <b>{title}:</b> ${usd:,.4f} / €{eur:,.4f} ({chg:+.2f}%)")
+          if raw.startswith("{"):
+              res = json.loads(raw)
+              names = {"solana": "Solana (SOL)", "pi-network": "Pi Network (PI)", "bitcoin": "Bitcoin (BTC)"}
+              for coin_id, title in names.items():
+                  if coin_id in res:
+                      usd = res[coin_id].get("usd", 0)
+                      eur = res[coin_id].get("eur", 0)
+                      chg = res[coin_id].get("usd_24h_change", 0)
+                      lines.append(f"• <b>{title}:</b> ${usd:,.4f} / €{eur:,.4f} ({chg:+.2f}%)")
+          else:
+              print("CoinGecko blocked GitHub IP, using Kraken fallback. Raw:", raw[:120])
+              for pair, title in [("SOLUSD", "Solana (SOL)"), ("XBTUSD", "Bitcoin (BTC)")]:
+                  k_raw = subprocess.check_output(["curl", "-s", f"https://kraken.com{pair}"]).decode()
+                  k_data = list(json.loads(k_raw)["result"].values())[0]
+                  price = float(k_data["c"][0])
+                  lines.append(f"• <b>{title}:</b> ${price:,.2f}")
 
           text = "\n".join(lines)
           print(text)
 
-          if os.environ.get("TG_TOKEN") and os.environ.get("TG_CHAT"):
-              requests.post(
-                  f"https://telegram.org{os.environ['TG_TOKEN']}/sendMessage",
-                  json={"chat_id": os.environ["TG_CHAT"], "text": text, "parse_mode": "HTML"},
-                  timeout=15
+          tg_token = os.environ.get("TG_TOKEN", "").strip()
+          tg_chat = os.environ.get("TG_CHAT", "").strip()
+          if tg_token and tg_chat:
+              req = urllib.request.Request(
+                  f"https://telegram.org{tg_token}/sendMessage",
+                  data=json.dumps({"chat_id": tg_chat, "text": text, "parse_mode": "HTML"}).encode("utf-8"),
+                  headers={"Content-Type": "application/json"}
               )
+              urllib.request.urlopen(req, timeout=15)
           EOF
