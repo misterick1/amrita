@@ -26,7 +26,30 @@ jobs:
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          python -  CIRCLE / ARC PULSE\n"
+          python -c '
+          import os, requests
+          from datetime import datetime, timezone
+
+          api_key = os.getenv("CIRCLE_API_KEY", "").strip()
+          tg_token = os.getenv("TG_TOKEN", "").strip()
+          tg_chat = os.getenv("TG_CHAT_ID", "").strip()
+          now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+
+          if not api_key:
+              print("ERROR: Secret AMRITA_TESTNET_CORE is empty.")
+              exit(1)
+
+          headers = {
+              "Authorization": f"Bearer {api_key}",
+              "Accept": "application/json"
+          }
+
+          host = "api" + ".circle.com"
+          cfg_resp = requests.get(f"https://{host}/v1/w3s/config/entity", headers=headers, timeout=15)
+          w_resp = requests.get(f"https://{host}/v1/w3s/wallets", headers=headers, timeout=15)
+
+          report = (
+              f"AMRITA - CIRCLE / ARC PULSE\n"
               f"Time: {now}\n"
               f"Entity Config API: HTTP {cfg_resp.status_code}\n"
               f"Programmable Wallets API: HTTP {w_resp.status_code}\n"
@@ -50,4 +73,4 @@ jobs:
                   )
               except Exception as e:
                   print(f"Telegram notify skipped: {e}")
-          EOF
+          '
