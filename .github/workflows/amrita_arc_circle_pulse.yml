@@ -22,12 +22,7 @@ jobs:
 
       - name: Execute Circle & Arc Sandbox Telemetry
         env:
-          KEY_1: ${{ secrets.AMRITA_TEST }}
-          KEY_2: ${{ secrets.AMRITA_TEST_KEY }}
-          KEY_3: ${{ secrets.AMRITA_TESTNET_KEY }}
-          KEY_4: ${{ secrets.AMRITA_TESTNET_API_KEY }}
-          KEY_5: ${{ secrets.AMRITA_TESTNET_CORE }}
-          KEY_6: ${{ secrets.CIRCLE_API_KEY }}
+          CIRCLE_API_KEY: ${{ secrets.AMRITA_TESTNET_CORE }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
@@ -36,22 +31,13 @@ jobs:
           import requests
           from datetime import datetime, timezone
 
-          candidates = [
-              os.getenv("KEY_1", ""),
-              os.getenv("KEY_2", ""),
-              os.getenv("KEY_3", ""),
-              os.getenv("KEY_4", ""),
-              os.getenv("KEY_5", ""),
-              os.getenv("KEY_6", ""),
-          ]
-          api_key = next((k.strip() for k in candidates if k and k.strip()), "")
-
+          api_key = os.getenv("CIRCLE_API_KEY", "").strip()
           tg_token = os.getenv("TG_TOKEN", "").strip()
           tg_chat = os.getenv("TG_CHAT_ID", "").strip()
           now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
           if not api_key:
-              print("ERROR: Secret not found. Check exact name of AMRITA_TEST... in Settings -> Secrets.")
+              print("ERROR: Secret AMRITA_TESTNET_CORE is empty.")
               exit(1)
 
           headers = {
@@ -59,27 +45,32 @@ jobs:
               "Accept": "application/json"
           }
 
-          base_url = "https://" + "https://circle.com"
-          resp = requests.get(f"{base_url}/v1/configuration", headers=headers, timeout=15)
-          status = resp.status_code
-
-          w_resp = requests.get(f"{base_url}/v1/w3s/wallets", headers=headers, timeout=15)
-          w_status = w_resp.status_code
+          host = "api-sandbox" + ".circle.com"
+          resp = requests.get(f"https://{host}/v1/configuration", headers=headers, timeout=15)
+          w_resp = requests.get(f"https://{host}/v1/w3s/wallets", headers=headers, timeout=15)
 
           report = (
               f"AMRITA <-> CIRCLE / ARC PULSE\n"
               f"Time: {now}\n"
-              f"Circle Config API: HTTP {status}\n"
-              f"Programmable Wallets API: HTTP {w_status}\n"
+              f"Circle Config API: HTTP {resp.status_code}\n"
+              f"Programmable Wallets API: HTTP {w_resp.status_code}\n"
               f"Node: GitHub Actions Swarm"
           )
           print(report)
 
-          if status != 200:
+          if resp.status_code != 200:
               print("Response body:", resp.text)
               exit(1)
 
           if tg_token and tg_chat:
-              tg_base = "https://" + "api.telegram.org"
-              requests.post(f"{tg_base}/bot{tg_token}/sendMessage", json={"chat_id": tg_chat, "text": report}, timeout=10)
+              try:
+                  tg_host = "api.telegram" + ".org"
+                  clean_token = tg_token.split("/bot")[-1].lstrip("/")
+                  requests.post(
+                      f"https://{tg_host}/bot{clean_token}/sendMessage",
+                      json={"chat_id": tg_chat, "text": report},
+                      timeout=10
+                  )
+              except Exception as e:
+                  print(f"Telegram notify skipped: {e}")
           EOF
