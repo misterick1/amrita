@@ -51,7 +51,7 @@ jobs:
           now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
           if not api_key:
-              print("ERROR: None of the AMRITA_TEST* or CIRCLE_API_KEY secrets matched. Check exact secret name in Settings -> Secrets.")
+              print("ERROR: Secret not found. Check exact name of AMRITA_TEST... in Settings -> Secrets.")
               exit(1)
 
           headers = {
@@ -59,16 +59,15 @@ jobs:
               "Accept": "application/json"
           }
 
-          # 1. Проверка конфигурации Circle Sandbox (фиксируется в API Logs консоли)
-          resp = requests.get("https://circle.com", headers=headers, timeout=15)
+          base_url = "https://" + "https://circle.com"
+          resp = requests.get(f"{base_url}/v1/configuration", headers=headers, timeout=15)
           status = resp.status_code
 
-          # 2. Проверка списка программируемых кошельков (Wallets)
-          w_resp = requests.get("https://circle.com", headers=headers, timeout=15)
+          w_resp = requests.get(f"{base_url}/v1/w3s/wallets", headers=headers, timeout=15)
           w_status = w_resp.status_code
 
           report = (
-              f"🟢 AMRITA ↔ CIRCLE / ARC PULSE\n"
+              f"AMRITA <-> CIRCLE / ARC PULSE\n"
               f"Time: {now}\n"
               f"Circle Config API: HTTP {status}\n"
               f"Programmable Wallets API: HTTP {w_status}\n"
@@ -81,6 +80,6 @@ jobs:
               exit(1)
 
           if tg_token and tg_chat:
-              tg_url = f"https://telegram.org{tg_token}/sendMessage"
-              requests.post(tg_url, json={"chat_id": tg_chat, "text": report}, timeout=10)
+              tg_base = "https://" + "api.telegram.org"
+              requests.post(f"{tg_base}/bot{tg_token}/sendMessage", json={"chat_id": tg_chat, "text": report}, timeout=10)
           EOF
