@@ -22,7 +22,12 @@ jobs:
 
       - name: Execute Circle & Arc Sandbox Telemetry
         env:
-          CIRCLE_API_KEY: ${{ secrets.AMRITA_TEST }}
+          KEY_1: ${{ secrets.AMRITA_TEST }}
+          KEY_2: ${{ secrets.AMRITA_TEST_KEY }}
+          KEY_3: ${{ secrets.AMRITA_TESTNET_KEY }}
+          KEY_4: ${{ secrets.AMRITA_TESTNET_API_KEY }}
+          KEY_5: ${{ secrets.AMRITA_TESTNET_CORE }}
+          KEY_6: ${{ secrets.CIRCLE_API_KEY }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
@@ -31,14 +36,22 @@ jobs:
           import requests
           from datetime import datetime, timezone
 
-          api_key = os.getenv("CIRCLE_API_KEY", "").strip()
+          candidates = [
+              os.getenv("KEY_1", ""),
+              os.getenv("KEY_2", ""),
+              os.getenv("KEY_3", ""),
+              os.getenv("KEY_4", ""),
+              os.getenv("KEY_5", ""),
+              os.getenv("KEY_6", ""),
+          ]
+          api_key = next((k.strip() for k in candidates if k and k.strip()), "")
+
           tg_token = os.getenv("TG_TOKEN", "").strip()
           tg_chat = os.getenv("TG_CHAT_ID", "").strip()
-
           now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
           if not api_key:
-              print("ERROR: Secret AMRITA_TEST is empty.")
+              print("ERROR: None of the AMRITA_TEST* or CIRCLE_API_KEY secrets matched. Check exact secret name in Settings -> Secrets.")
               exit(1)
 
           headers = {
