@@ -75,13 +75,17 @@ jobs:
               try:
                   tg_host = "api.telegram" + ".org"
                   clean_token = tg_token.split("/bot")[-1].lstrip("/")
-                  requests.post(
+                  tg_resp = requests.post(
                       f"https://{tg_host}/bot{clean_token}/sendMessage",
                       json={"chat_id": tg_chat, "text": report},
                       timeout=10
                   )
+                  print("Telegram API status:", tg_resp.status_code)
+                  print("Telegram API response:", tg_resp.text)
               except Exception as e:
                   print(f"Telegram notify skipped: {e}")
+          else:
+              print("Telegram secrets missing or empty.")
 
           if has_error:
               exit(1)
