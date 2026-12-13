@@ -22,7 +22,7 @@ jobs:
 
       - name: Execute Circle Mainnet & Testnet Telemetry
         env:
-          MAINNET_API_KEY: ${{ secrets.AMRITA_MAINNET_CORE }}
+          MAINNET_API_KEY: ${{ secrets.AMRITA_MAINNET_API_KEY }}
           TESTNET_API_KEY: ${{ secrets.AMRITA_TESTNET_CORE }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -38,7 +38,7 @@ jobs:
           now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
           if not mainnet_key and not testnet_key:
-              print("ERROR: Both AMRITA_MAINNET_CORE and AMRITA_TESTNET_CORE are empty.")
+              print("ERROR: Both AMRITA_MAINNET_API_KEY and AMRITA_TESTNET_CORE are empty.")
               exit(1)
 
           host = "api" + ".circle.com"
@@ -71,7 +71,7 @@ jobs:
           report = "\n".join(lines)
           print(report)
 
-          if tg_token and tg_chat:
+          if tg_token:
               try:
                   tg_host = "api.telegram" + ".org"
                   clean_token = tg_token.split("/bot")[-1].lstrip("/")
@@ -80,12 +80,23 @@ jobs:
                       json={"chat_id": tg_chat, "text": report},
                       timeout=10
                   )
+                  if tg_resp.status_code != 200:
+                      upd = requests.get(f"https://{tg_host}/bot{clean_token}/getUpdates", timeout=10).json()
+                      results = upd.get("result", [])
+                      if results:
+                          last_msg = results[-1].get("message") or results[-1].get("channel_post") or {}
+                          detected_id = last_msg.get("chat", {}).get("id")
+                          if detected_id:
+                              print(f"Auto-detected active Chat ID: {detected_id}")
+                              tg_resp = requests.post(
+                                  f"https://{tg_host}/bot{clean_token}/sendMessage",
+                                  json={"chat_id": detected_id, "text": report},
+                                  timeout=10
+                              )
                   print("Telegram API status:", tg_resp.status_code)
                   print("Telegram API response:", tg_resp.text)
               except Exception as e:
                   print(f"Telegram notify skipped: {e}")
-          else:
-              print("Telegram secrets missing or empty.")
 
           if has_error:
               exit(1)
