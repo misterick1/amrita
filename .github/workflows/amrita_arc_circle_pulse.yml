@@ -26,6 +26,7 @@ jobs:
           TESTNET_API_KEY: ${{ secrets.AMRITA_TESTNET_CORE }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WALLET_SET_ID: "a3f3f51e-55fe-591c-9afc-3ca9d5533c2f"
         run: |
           python -c '
           import os, requests
@@ -35,6 +36,7 @@ jobs:
           testnet_key = os.getenv("TESTNET_API_KEY", "").strip()
           tg_token = os.getenv("TG_TOKEN", "").strip()
           tg_chat = os.getenv("TG_CHAT_ID", "").strip()
+          wallet_set_id = os.getenv("WALLET_SET_ID", "").strip()
           now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
           if not mainnet_key and not testnet_key:
@@ -58,7 +60,7 @@ jobs:
                   "Accept": "application/json"
               }
               cfg_resp = requests.get(f"https://{host}/v1/w3s/config/entity", headers=headers, timeout=15)
-              w_resp = requests.get(f"https://{host}/v1/w3s/wallets", headers=headers, timeout=15)
+              w_resp = requests.get(f"https://{host}/v1/w3s/wallets?walletSetId={wallet_set_id}", headers=headers, timeout=15)
 
               lines.append(f"[{label}] Entity Config API: HTTP {cfg_resp.status_code}")
               lines.append(f"[{label}] Programmable Wallets API: HTTP {w_resp.status_code}")
@@ -67,8 +69,35 @@ jobs:
                   print(f"[{label}] Config body:", cfg_resp.text)
                   print(f"[{label}] Wallets body:", w_resp.text)
                   has_error = True
+                  continue
 
-          report = "\n".join(lines)
+              if label == "MAINNET":
+                  wallets = w_resp.json().get("data", {}).get("wallets", [])
+                  roles = ["Treasury Core", "Swarm Gas & Ops", "Agent Node 01"]
+                  lines.append("")
+                  lines.append("SOLANA MAINNET SWARM BALANCES:")
+                  for idx, w in enumerate(wallets):
+                      role = roles[idx] if idx < len(roles) else f"Agent Node {idx+1:02d}"
+                      w_id = w.get("id")
+                      addr = w.get("address", "")
+                      short_addr = f"{addr[:6]}...{addr[-4:]}" if len(addr) > 10 else addr
+
+                      bal_resp = requests.get(f"https://{host}/v1/w3s/wallets/{w_id}/balances", headers=headers, timeout=15)
+                      lines.append(f"{idx+1}. {role} ({short_addr})")
+                      if bal_resp.status_code == 200:
+                          tokens = bal_resp.json().get("data", {}).get("tokenBalances", [])
+                          if not tokens:
+                              lines.append("   - 0.00 SOL | 0.00 USDC")
+                          else:
+                              for tb in tokens:
+                                  sym = tb.get("token", {}).get("symbol", "TOKEN")
+                                  amt = tb.get("amount", "0")
+                                  lines.append(f"   - {amt} {sym}")
+                      else:
+                          lines.append(f"   - Balance API: HTTP {bal_resp.status_code}")
+                  lines.append("")
+
+          report = "\n".join(lines).strip()
           print(report)
 
           if tg_token:
