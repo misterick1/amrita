@@ -1,0 +1,93 @@
+name: AMRITA CREATE MAINNET WALLETS
+
+on:
+  workflow_dispatch:
+    inputs:
+      wallet_count:
+        description: 'Number of Solana Mainnet wallets to create'
+        required: true
+        default: '3'
+
+jobs:
+  create_solana_mainnet_wallets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Circle Wallets SDK & requests
+        run: pip install circle-developer-controlled-wallets requests
+
+      - name: Create Wallet Set & Solana Mainnet Wallets
+        env:
+          MAINNET_API_KEY: ${{ secrets.AMRITA_MAINNET_API_KEY }}
+          ENTITY_SECRET: ${{ secrets.AMRITA_MAINNET_ENTITY_SECRET }}
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WALLET_COUNT: ${{ github.event.inputs.wallet_count }}
+        run: |
+          python -c '
+          import os, requests
+          from datetime import datetime, timezone
+          from circle.web3 import utils, developer_controlled_wallets
+
+          api_key = os.getenv("MAINNET_API_KEY", "").strip()
+          entity_secret = os.getenv("ENTITY_SECRET", "").strip()
+          tg_token = os.getenv("TG_TOKEN", "").strip()
+          tg_chat = os.getenv("TG_CHAT_ID", "").strip()
+          count = int(os.getenv("WALLET_COUNT", "3"))
+
+          if not api_key or not entity_secret:
+              print("ERROR: Missing AMRITA_MAINNET_API_KEY or AMRITA_MAINNET_ENTITY_SECRET")
+              exit(1)
+
+          client = utils.init_developer_controlled_wallets_client(
+              api_key=api_key,
+              entity_secret=entity_secret
+          )
+
+          wallet_sets_api = developer_controlled_wallets.WalletSetsApi(client)
+          ws_req = developer_controlled_wallets.CreateWalletSetRequest.from_dict({
+              "name": f"Amrita-MIR-Mainnet-{datetime.now(timezone.utc).strftime(\"%Y%m%d\")}"
+          })
+          ws_resp = wallet_sets_api.create_wallet_set(ws_req)
+          wallet_set_id = ws_resp.data.wallet_set.id
+          print(f"Created Wallet Set ID: {wallet_set_id}")
+
+          wallets_api = developer_controlled_wallets.WalletsApi(client)
+          w_req = developer_controlled_wallets.CreateWalletRequest.from_dict({
+              "accountType": "EOA",
+              "blockchains": ["SOL"],
+              "count": count,
+              "walletSetId": wallet_set_id
+          })
+          w_resp = wallets_api.create_wallets(w_req)
+
+          roles = ["Treasury Core", "Swarm Gas & Ops", "Agent Node 01"]
+          lines = [
+              "AMRITA-MIR — SOLANA MAINNET WALLETS CREATED",
+              f"WalletSet ID: {wallet_set_id}",
+              ""
+          ]
+
+          for idx, w in enumerate(w_resp.data.wallets):
+              role = roles[idx] if idx < len(roles) else f"Agent Node {idx+1:02d}"
+              lines.append(f"{idx+1}. {role} ({w.blockchain}):")
+              lines.append(f"   Address: {w.address}")
+              lines.append(f"   Wallet ID: {w.id}")
+              lines.append("")
+
+          report = "\n".join(lines)
+          print(report)
+
+          if tg_token and tg_chat:
+              tg_host = "api.telegram" + ".org"
+              clean_token = tg_token.split("/bot")[-1].lstrip("/")
+              requests.post(
+                  f"https://{tg_host}/bot{clean_token}/sendMessage",
+                  json={"chat_id": tg_chat, "text": report},
+                  timeout=10
+              )
+          '
