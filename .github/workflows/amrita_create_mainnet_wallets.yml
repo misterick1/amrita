@@ -20,7 +20,7 @@ jobs:
       - name: Install Circle Wallets SDK & requests
         run: pip install circle-developer-controlled-wallets requests
 
-      - name: Create Wallet Set & Solana Mainnet Wallets
+      - name: Create Solana Mainnet Wallets
         env:
           MAINNET_API_KEY: ${{ secrets.AMRITA_MAINNET_API_KEY }}
           ENTITY_SECRET: ${{ secrets.AMRITA_MAINNET_ENTITY_SECRET }}
@@ -30,7 +30,6 @@ jobs:
         run: |
           python -c '
           import os, requests
-          from datetime import datetime, timezone
           from circle.web3 import utils, developer_controlled_wallets
 
           api_key = os.getenv("MAINNET_API_KEY", "").strip()
@@ -48,15 +47,7 @@ jobs:
               entity_secret=entity_secret
           )
 
-          date_tag = datetime.now(timezone.utc).strftime("%Y%m%d")
-          wallet_sets_api = developer_controlled_wallets.WalletSetsApi(client)
-          ws_req = developer_controlled_wallets.CreateWalletSetRequest.from_dict({
-              "name": f"Amrita-MIR-Mainnet-{date_tag}"
-          })
-          ws_resp = wallet_sets_api.create_wallet_set(ws_req)
-          wallet_set_id = ws_resp.data.wallet_set.id
-          print(f"Created Wallet Set ID: {wallet_set_id}")
-
+          wallet_set_id = "a3f3f51e-55fe-591c-9afc-3ca9d5533c2f"
           wallets_api = developer_controlled_wallets.WalletsApi(client)
           w_req = developer_controlled_wallets.CreateWalletRequest.from_dict({
               "accountType": "EOA",
@@ -64,7 +55,7 @@ jobs:
               "count": count,
               "walletSetId": wallet_set_id
           })
-          w_resp = wallets_api.create_wallets(w_req)
+          w_resp = wallets_api.create_wallet(w_req)
 
           roles = ["Treasury Core", "Swarm Gas & Ops", "Agent Node 01"]
           lines = [
@@ -92,3 +83,4 @@ jobs:
                   timeout=10
               )
           '
+
