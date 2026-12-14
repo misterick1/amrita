@@ -48,9 +48,10 @@ jobs:
               entity_secret=entity_secret
           )
 
+          date_tag = datetime.now(timezone.utc).strftime("%Y%m%d")
           wallet_sets_api = developer_controlled_wallets.WalletSetsApi(client)
           ws_req = developer_controlled_wallets.CreateWalletSetRequest.from_dict({
-              "name": f"Amrita-MIR-Mainnet-{datetime.now(timezone.utc).strftime(\"%Y%m%d\")}"
+              "name": f"Amrita-MIR-Mainnet-{date_tag}"
           })
           ws_resp = wallet_sets_api.create_wallet_set(ws_req)
           wallet_set_id = ws_resp.data.wallet_set.id
