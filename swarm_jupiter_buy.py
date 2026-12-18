@@ -16,7 +16,7 @@ USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 RPC_URL = os.getenv("SOLANA_RPC_URL", "").strip() or ("https://api.mainnet-beta." + "solana.com")
 
 SOURCE_WALLETS = [
-    "BDsJXoNQvdpHkqDE627pJyj3n5dJ8hcLVnkWVEDRLsnF",
+    "BDsJXoNQvdphkqDE627pJyj3n5dJ8hcLVnkWVEDRLsnF",
     "9Aec1AoursVaC9AFTrSabHSxvmrvWaGTZqjwdp8WZj58"
 ]
 
