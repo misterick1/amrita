@@ -1,0 +1,236 @@
+name: AMRITA SWARM JUPITER AUTOBUY (BODY + WINGS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Execution mode (DRY_RUN = 1 Body + 1 Wing, FULL_SWARM_110 = 7 Body + 110 Wings)'
+        required: true
+        default: 'DRY_RUN'
+        type: choice
+        options:
+          - DRY_RUN
+          - FULL_SWARM_110
+      sol_per_token:
+        description: 'Amount of SOL per token (default 0.01 SOL)'
+        required: true
+        default: '0.01'
+
+jobs:
+  swarm_jupiter_buy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests cryptography
+
+      - name: Execute Autonomous Cascade Buy (Circle Mainnet)
+        env:
+          MAINNET_API_KEY: ${{ secrets.AMRITA_MAINNET_API_KEY }}
+          ENTITY_SECRET: ${{ secrets.AMRITA_MAINNET_ENTITY_SECRET }}
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WALLET_SET_ID: "a3f3f5fa-55fe-591c-9afc-3ca9d5533c2f"
+          MODE: ${{ github.event.inputs.mode }}
+          SOL_PER_TOKEN: ${{ github.event.inputs.sol_per_token }}
+        run: |
+          cat << 'EOF' > run_swarm.py
+          import os, json, time, uuid, base64, requests
+          from cryptography.hazmat.primitives import serialization, hashes
+          from cryptography.hazmat.primitives.asymmetric import padding
+
+          api_key = os.getenv("MAINNET_API_KEY", "").strip()
+          entity_secret_hex = os.getenv("ENTITY_SECRET", "").strip()
+          tg_token = os.getenv("TG_TOKEN", "").strip()
+          tg_chat = os.getenv("TG_CHAT_ID", "").strip()
+          wallet_set_id = os.getenv("WALLET_SET_ID", "").strip()
+          mode = os.getenv("MODE", "DRY_RUN").strip()
+          sol_amount = float(os.getenv("SOL_PER_TOKEN", "0.01"))
+          lamports = int(sol_amount * 1_000_000_000)
+
+          SOL_MINT = "So11111111111111111111111111111111111111112"
+          USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+          RPC_URL = "https://solana.com"
+
+          BODY_WALLET = "Bh1yWaDwmkfwz3puLwjqdDESo6Gb9DpxVnW835Qxe7fr"
+          WING_WALLETS = [
+              "BDsJXoNQvdpHkqDE627pJyj3n5dJ8hcLVnkWVEDRLsnF",
+              "8hdEZFFGYrNsTGv8Hmg8PEXcRkMWJmVYitDDGrATTCWA",
+              "E6tJG3xxxGoTkvRKUS9CjrFppybDAyLWxznz6BiopZox",
+              "9Aec1AoursVaC9AFTrSabHSxvmrvWaGTZqjwdp8WZj58"
+          ]
+
+          if not api_key or not entity_secret_hex:
+              print("ERROR: Missing MAINNET_API_KEY or ENTITY_SECRET")
+              exit(1)
+
+          circle_host = "https://circle.com"
+          jup_host = "lite-api.jup.ag"
+          headers = {
+              "Authorization": f"Bearer {api_key}",
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+          }
+
+          def send_tg(text):
+              if not tg_token or not tg_chat:
+                  return
+              try:
+                  clean_token = tg_token.split("/bot")[-1].lstrip("/")
+                  requests.post(
+                      f"https://telegram.org{clean_token}/sendMessage",
+                      json={"chat_id": tg_chat, "text": text},
+                      timeout=10
+                  )
+              except Exception as e:
+                  print("TG skip:", e)
+
+          def fetch_mints(owner_address, include_zero=False):
+              mints = []
+              programs = [
+                  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+                  "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+              ]
+              for prog in programs:
+                  payload = {
+                      "jsonrpc": "2.0",
+                      "id": 1,
+                      "method": "getTokenAccountsByOwner",
+                      "params": [
+                          owner_address,
+                          {"programId": prog},
+                          {"encoding": "jsonParsed"}
+                      ]
+                  }
+                  try:
+                      r = requests.post(RPC_URL, json=payload, timeout=15).json()
+                      for item in r.get("result", {}).get("value", []):
+                          info = item["account"]["data"]["parsed"]["info"]
+                          mint = info["mint"]
+                          amt = float(info["tokenAmount"]["uiAmount"] or 0)
+                          if mint in (SOL_MINT, USDC_MINT):
+                              continue
+                          if amt > 0 or include_zero:
+                              if mint not in mints:
+                                  mints.append(mint)
+                  except Exception as e:
+                      print(f"RPC warn for {owner_address}: {e}")
+              return mints
+
+          # 1. Fetch Circle Mainnet Public Key
+          pk_resp = requests.get(f"https://{circle_host}/v1/w3s/config/entity/publicKey", headers=headers, timeout=15)
+          pk_resp.raise_for_status()
+          public_key_pem = pk_resp.json()["data"]["publicKey"]
+          pub_key = serialization.load_pem_public_key(public_key_pem.encode("utf-8"))
+          secret_bytes = bytes.fromhex(entity_secret_hex)
+
+          def fresh_ciphertext():
+              enc = pub_key.encrypt(
+                  secret_bytes,
+                  padding.OAEP(
+                      mgf=padding.MGF1(algorithm=hashes.SHA256()),
+                      algorithm=hashes.SHA256(),
+                      label=None
+                  )
+              )
+              return base64.b64encode(enc).decode("utf-8")
+
+          # 2. Get Circle Mainnet Executor: Agent Node 01 (wallets[2])
+          w_resp = requests.get(f"https://{circle_host}/v1/w3s/wallets?walletSetId={wallet_set_id}", headers=headers, timeout=15)
+          w_resp.raise_for_status()
+          wallets = w_resp.json().get("data", {}).get("wallets", [])
+          if len(wallets) < 3:
+              print("ERROR: Expected 3 wallets in Circle WalletSet")
+              exit(1)
+
+          agent_node = wallets[2]
+          agent_id = agent_node["id"]
+          agent_addr = agent_node["address"]
+          print(f"Circle Mainnet Executor (Agent Node 01): {agent_addr} ({agent_id})")
+
+          # 3. Collect Body (7) & Wings (110) directly from Solana RPC
+          body_mints = fetch_mints(BODY_WALLET, include_zero=False)
+          wing_mints = []
+          for w in WING_WALLETS:
+              found = fetch_mints(w, include_zero=False)
+              for m in found:
+                  if m not in body_mints and m not in wing_mints:
+                      wing_mints.append(m)
+          if len(wing_mints) < 110:
+              for m in fetch_mints(WING_WALLETS[-1], include_zero=True):
+                  if m not in body_mints and m not in wing_mints:
+                      wing_mints.append(m)
+                  if len(wing_mints) >= 110:
+                      break
+
+          wing_mints = wing_mints[:110]
+          print(f"Discovered Body tokens: {len(body_mints)}, Wing tokens: {len(wing_mints)}")
+
+          if mode == "DRY_RUN":
+              body_mints = body_mints[:1]
+              wing_mints = wing_mints[:1]
+
+          tasks = [("BODY", m) for m in body_mints] + [("WING", m) for m in wing_mints]
+
+          send_tg(
+              f"AMRITA CIRCLE MAINNET SWARM STARTED\n"
+              f"Mode: {mode}\n"
+              f"Executor: Agent Node 01 ({agent_addr[:6]}...{agent_addr[-4:]})\n"
+              f"Targets: {len(body_mints)} BODY + {len(wing_mints)} WINGS x {sol_amount} SOL"
+          )
+
+          success_count = 0
+          for idx, (layer, out_mint) in enumerate(tasks, start=1):
+              label = f"{layer}_{idx}"
+              print(f"\n[{idx}/{len(tasks)}] Buying {label} ({out_mint}) via Circle Mainnet...")
+              try:
+                  q_url = f"https://{jup_host}/swap/v1/quote?inputMint={SOL_MINT}&outputMint={out_mint}&amount={lamports}&slippageBps=300"
+                  q_resp = requests.get(q_url, timeout=15)
+                  if q_resp.status_code != 200:
+                      print(f"Quote error for {label}:", q_resp.text[:200])
+                      continue
+                  quote_data = q_resp.json()
+
+                  swap_payload = {
+                      "quoteResponse": quote_data,
+                      "userPublicKey": agent_addr,
+                      "wrapAndUnwrapSol": True,
+                      "dynamicComputeUnitLimit": True,
+                      "prioritizationFeeLamports": "auto"
+                  }
+                  s_resp = requests.post(f"https://{jup_host}/swap/v1/swap", json=swap_payload, timeout=15)
+                  if s_resp.status_code != 200:
+                      print(f"Swap build error for {label}:", s_resp.text[:200])
+                      continue
+                  raw_tx_base64 = s_resp.json()["swapTransaction"]
+
+                  circle_payload = {
+                      "idempotencyKey": str(uuid.uuid4()),
+                      "entitySecretCiphertext": fresh_ciphertext(),
+                      "walletId": agent_id,
+                      "rawTransaction": raw_tx_base64
+                  }
+                  c_resp = requests.post(
+                      f"https://{circle_host}/v1/w3s/developer/transactions/signAndSend",
+                      json=circle_payload,
+                      headers=headers,
+                      timeout=20
+                  )
+                  if c_resp.status_code not in (200, 201):
+                      print(f"Circle status {c_resp.status_code}: {c_resp.text[:200]}")
+                      continue
+
+                  tx_data = c_resp.json().get("data", {})
+                  tx_id = tx_data.get("id", "")
+                  tx_hash = tx_data.get("txHash", "")
+
+                  for _ in range(6):
+                      if tx_hash:
+                          break
