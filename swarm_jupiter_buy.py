@@ -15,11 +15,8 @@ SOL_MINT = "So11111111111111111111111111111111111111112"
 USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 RPC_URL = os.getenv("SOLANA_RPC_URL", "").strip() or ("https://api.mainnet-beta." + "solana.com")
 
-BODY_WALLET = "Bh1yWaDwmkfwz3puLwjqdDESo6Gb9DpxVnW835Qxe7fr"
-WING_WALLETS = [
+SOURCE_WALLETS = [
     "BDsJXoNQvdpHkqDE627pJyj3n5dJ8hcLVnkWVEDRLsnF",
-    "8hdEZFFGYrNsTGv8Hmg8PEXcRkMWJmVYitDDGrATTCWA",
-    "E6tJG3xxxGoTkvRKUS9CjrFppybDAyLWxznz6BiopZox",
     "9Aec1AoursVaC9AFTrSabHSxvmrvWaGTZqjwdp8WZj58"
 ]
 
@@ -104,48 +101,48 @@ def main():
     node = pick_wallet()
     wid, addr = node["id"], node["address"]
     bal = get_sol_balance(addr)
-    print(f"Executor: {addr} | Balance: {bal:.4f} SOL")
+    already_owned = set(fetch_mints(addr, True))
+    print(f"Executor: {addr} | Balance: {bal:.4f} SOL | Already owned: {len(already_owned)}")
 
-    body = fetch_mints(BODY_WALLET, False)[:7]
     wings = []
-    for w in WING_WALLETS:
+    for w in SOURCE_WALLETS:
         for m in fetch_mints(w, False):
-            if m not in body and m not in wings:
+            if m not in already_owned and m not in wings:
                 wings.append(m)
-    if len(wings) < 110:
-        for m in fetch_mints(WING_WALLETS[-1], True):
-            if m not in body and m not in wings:
+    if len(wings) < 72:
+        for m in fetch_mints(SOURCE_WALLETS[-1], True):
+            if m not in already_owned and m not in wings:
                 wings.append(m)
-            if len(wings) >= 110:
+            if len(wings) >= 72:
                 break
-    wings = wings[:110]
-    print(f"Discovered Body: {len(body)}, Wings: {len(wings)}")
+
+    max_affordable = max(0, int((bal - 0.03) / (sol_amount + 0.0024)))
+    wings = wings[:min(72, max_affordable)]
+    print(f"Wave 2 Wings to buy: {len(wings)}")
 
     if mode == "DRY_RUN":
-        body, wings = body[:1], wings[:1]
+        wings = wings[:1]
 
-    tasks = [("BODY", m) for m in body] + [("WING", m) for m in wings]
-    needed = round(len(tasks) * (sol_amount + 0.0024) + 0.02, 2)
-    if bal < needed:
-        msg = f"LOW SOL: {bal:.4f} < {needed} SOL on {addr}"
-        print(msg); send_tg(msg); exit(1)
+    if not wings:
+        send_tg(f"WAVE 2: No new tokens or low SOL ({bal:.4f} SOL).")
+        exit(0)
 
-    send_tg(f"AMRITA CIRCLE MAINNET SWARM STARTED\nMode: {mode}\nExecutor: {addr[:6]}...{addr[-4:]}\nBalance: {bal:.4f} SOL\nTargets: {len(body)} BODY + {len(wings)} WINGS x {sol_amount} SOL")
+    send_tg(f"AMRITA CIRCLE MAINNET WAVE 2 STARTED\nMode: {mode}\nExecutor: {addr[:6]}...{addr[-4:]}\nBalance: {bal:.4f} SOL\nTargets: {len(wings)} WINGS x {sol_amount} SOL")
     ok = 0
-    for i, (layer, mint) in enumerate(tasks, 1):
-        lbl = f"{layer}_{i}"
-        print(f"[{i}/{len(tasks)}] Buying {lbl} ({mint})...")
+    for i, mint in enumerate(wings, 1):
+        lbl = f"WING_{45 + i}"
+        print(f"[{i}/{len(wings)}] Buying {lbl} ({mint})...")
         try:
             raw, dex = build_swap(mint, addr)
             tx = sign_send(raw, wid, cipher_fn)
             ok += 1
-            msg = f"[{i}/{len(tasks)}] BOUGHT {lbl} via {dex}\nMint: {mint[:6]}...{mint[-4:]}\nSpent: {sol_amount} SOL\nSolscan: {SCAN_BASE}{tx}"
+            msg = f"[{i}/{len(wings)}] BOUGHT {lbl} via {dex}\nMint: {mint[:6]}...{mint[-4:]}\nSpent: {sol_amount} SOL\nSolscan: {SCAN_BASE}{tx}"
             print(msg); send_tg(msg)
             time.sleep(3.5)
         except Exception as e:
             print(f"Failed {lbl}: {e}")
             time.sleep(2.0)
-    send_tg(f"AMRITA CIRCLE MAINNET FINISHED\nCompleted: {ok}/{len(tasks)} buys.")
+    send_tg(f"AMRITA CIRCLE MAINNET WAVE 2 FINISHED\nCompleted: {ok}/{len(wings)} buys.")
 
 if __name__ == "__main__":
     main()
