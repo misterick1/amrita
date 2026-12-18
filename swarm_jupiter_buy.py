@@ -42,7 +42,7 @@ def get_sol_balance(pubkey):
     except Exception:
         return 0.0
 
-def fetch_mints(owner, include_zero=False):
+def fetch_mints(owner, include_zero=True):
     mints = []
     for prog in ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"]:
         try:
@@ -106,15 +106,9 @@ def main():
 
     wings = []
     for w in SOURCE_WALLETS:
-        for m in fetch_mints(w, False):
+        for m in fetch_mints(w, True):
             if m not in already_owned and m not in wings:
                 wings.append(m)
-    if len(wings) < 72:
-        for m in fetch_mints(SOURCE_WALLETS[-1], True):
-            if m not in already_owned and m not in wings:
-                wings.append(m)
-            if len(wings) >= 72:
-                break
 
     max_affordable = max(0, int((bal - 0.03) / (sol_amount + 0.0024)))
     wings = wings[:min(72, max_affordable)]
