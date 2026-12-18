@@ -93,8 +93,32 @@ def fetch_mints(owner_address, include_zero=False):
             print(f"RPC warn for {owner_address}: {e}")
     return mints
 
+def pick_executor_wallet():
+    urls = []
+    if wallet_set_id:
+        urls.append(f"{CIRCLE_BASE}/v1/w3s/wallets?walletSetId={wallet_set_id}")
+    urls.append(f"{CIRCLE_BASE}/v1/w3s/wallets")
+
+    wallets = []
+    for u in urls:
+        resp = requests.get(u, headers=headers, timeout=15)
+        if resp.status_code == 200:
+            found = resp.json().get("data", {}).get("wallets", [])
+            if found:
+                wallets = found
+                break
+
+    if not wallets:
+        print("ERROR: No wallets found in Circle Mainnet account!")
+        exit(1)
+
+    sol_wallets = [w for w in wallets if "SOL" in w.get("blockchain", "").upper()] or wallets
+    for w in sol_wallets:
+        if "agent" in w.get("name", "").lower():
+            return w
+    return sol_wallets[2] if len(sol_wallets) >= 3 else sol_wallets[-1]
+
 def build_raw_swap_tx(out_mint, buyer_addr):
-    # 1. Try Jupiter v1 first (graduated / Raydium / PumpSwap tokens)
     q_url = f"{JUP_BASE}/swap/v1/quote?inputMint={SOL_MINT}&outputMint={out_mint}&amount={lamports}&slippageBps=500"
     q_resp = requests.get(q_url, timeout=15)
     if q_resp.status_code == 200:
@@ -109,7 +133,6 @@ def build_raw_swap_tx(out_mint, buyer_addr):
         if s_resp.status_code == 200:
             return s_resp.json()["swapTransaction"], "Jupiter"
 
-    # 2. Fallback to PumpPortal Local Trade API (bonding curve Pump.fun tokens)
     pump_payload = {
         "publicKey": buyer_addr,
         "action": "buy",
@@ -148,7 +171,6 @@ def sign_and_broadcast_circle(raw_tx_b64, wallet_id, cipher_fn):
     if not signed_tx_b64:
         raise RuntimeError(f"No signedTransaction returned: {json.dumps(data)[:200]}")
 
-    # Broadcast signed transaction to Solana Mainnet RPC
     rpc_payload = {
         "jsonrpc": "2.0",
         "id": 1,
@@ -181,12 +203,7 @@ def main():
         )
         return base64.b64encode(enc).decode("utf-8")
 
-    w_resp = requests.get(f"{CIRCLE_BASE}/v1/w3s/wallets?walletSetId={wallet_set_id}", headers=headers, timeout=15)
-    w_resp.raise_for_status()
-    wallets = w_resp.json().get("data", {}).get("wallets", [])
-    sol_wallets = [w for w in wallets if "SOL" in w.get("blockchain", "").upper()] or wallets
-    agent_node = sol_wallets[2] if len(sol_wallets) >= 3 else sol_wallets[-1]
-
+    agent_node = pick_executor_wallet()
     agent_id = agent_node["id"]
     agent_addr = agent_node["address"]
     print(f"Circle Mainnet Executor (Agent Node 01): {agent_addr} ({agent_id})")
