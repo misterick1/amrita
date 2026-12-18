@@ -89,6 +89,41 @@ def fetch_mints(owner_address, include_zero=False):
             print(f"RPC warn for {owner_address}: {e}")
     return mints
 
+def pick_executor_wallet():
+    # 1. Try specific WalletSet first, then fallback to all wallets in Circle Mainnet
+    urls = []
+    if wallet_set_id:
+        urls.append(f"{CIRCLE_BASE}/v1/w3s/wallets?walletSetId={wallet_set_id}")
+    urls.append(f"{CIRCLE_BASE}/v1/w3s/wallets")
+
+    wallets = []
+    for u in urls:
+        resp = requests.get(u, headers=headers, timeout=15)
+        if resp.status_code == 200:
+            found = resp.json().get("data", {}).get("wallets", [])
+            if found:
+                wallets = found
+                break
+
+    if not wallets:
+        print("ERROR: No wallets found in Circle Mainnet account at all!")
+        exit(1)
+
+    print(f"Found {len(wallets)} wallet(s) in Circle Mainnet:")
+    for i, w in enumerate(wallets):
+        print(f"  [{i}] name={w.get('name')} blockchain={w.get('blockchain')} addr={w.get('address')}")
+
+    # Filter Solana wallets
+    sol_wallets = [w for w in wallets if "SOL" in w.get("blockchain", "").upper()] or wallets
+
+    # Prefer wallet named 'Agent Node 01'
+    for w in sol_wallets:
+        if "agent" in w.get("name", "").lower():
+            return w
+
+    # Otherwise take index 2 if >=3 wallets, else the last wallet
+    return sol_wallets[2] if len(sol_wallets) >= 3 else sol_wallets[-1]
+
 def main():
     pk_resp = requests.get(f"{CIRCLE_BASE}/v1/w3s/config/entity/publicKey", headers=headers, timeout=15)
     pk_resp.raise_for_status()
@@ -107,17 +142,11 @@ def main():
         )
         return base64.b64encode(enc).decode("utf-8")
 
-    w_resp = requests.get(f"{CIRCLE_BASE}/v1/w3s/wallets?walletSetId={wallet_set_id}", headers=headers, timeout=15)
-    w_resp.raise_for_status()
-    wallets = w_resp.json().get("data", {}).get("wallets", [])
-    if len(wallets) < 3:
-        print("ERROR: Expected 3 wallets in Circle WalletSet")
-        exit(1)
-
-    agent_node = wallets[2]
+    agent_node = pick_executor_wallet()
     agent_id = agent_node["id"]
     agent_addr = agent_node["address"]
-    print(f"Circle Mainnet Executor (Agent Node 01): {agent_addr} ({agent_id})")
+    agent_name = agent_node.get("name", "Executor")
+    print(f"Selected Circle Mainnet Executor ({agent_name}): {agent_addr} ({agent_id})")
 
     body_mints = fetch_mints(BODY_WALLET, include_zero=False)
     wing_mints = []
@@ -145,7 +174,7 @@ def main():
     send_tg(
         f"AMRITA CIRCLE MAINNET SWARM STARTED\n"
         f"Mode: {mode}\n"
-        f"Executor: Agent Node 01 ({agent_addr[:6]}...{agent_addr[-4:]})\n"
+        f"Executor: {agent_name} ({agent_addr[:6]}...{agent_addr[-4:]})\n"
         f"Targets: {len(body_mints)} BODY + {len(wing_mints)} WINGS x {sol_amount} SOL"
     )
 
