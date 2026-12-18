@@ -158,13 +158,13 @@ def sign_and_broadcast_circle(raw_tx_b64, wallet_id, cipher_fn):
         "rawTransaction": raw_tx_b64
     }
     resp = requests.post(
-        f"{CIRCLE_BASE}/v1/w3s/developer/transactions/signTransaction",
+        f"{CIRCLE_BASE}/v1/w3s/developer/sign/transaction",
         json=payload,
         headers=headers,
         timeout=20
     )
     if resp.status_code not in (200, 201):
-        raise RuntimeError(f"Circle signTransaction {resp.status_code}: {resp.text[:250]}")
+        raise RuntimeError(f"Circle sign/transaction {resp.status_code}: {resp.text[:250]}")
 
     data = resp.json().get("data", {})
     signed_tx_b64 = data.get("signedTransaction") or data.get("rawTransaction")
