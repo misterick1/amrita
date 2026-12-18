@@ -58,6 +58,14 @@ def send_tg(text):
     except Exception as e:
         print("TG skip:", e)
 
+def get_sol_balance(pubkey):
+    payload = {"jsonrpc": "2.0", "id": 1, "method": "getBalance", "params": [pubkey]}
+    try:
+        r = requests.post(RPC_URL, json=payload, timeout=15).json()
+        return r.get("result", {}).get("value", 0) / 1_000_000_000
+    except Exception:
+        return 0.0
+
 def fetch_mints(owner_address, include_zero=False):
     mints = []
     programs = [
@@ -98,7 +106,6 @@ def pick_executor_wallet():
     if wallet_set_id:
         urls.append(f"{CIRCLE_BASE}/v1/w3s/wallets?walletSetId={wallet_set_id}")
     urls.append(f"{CIRCLE_BASE}/v1/w3s/wallets")
-
     wallets = []
     for u in urls:
         resp = requests.get(u, headers=headers, timeout=15)
@@ -107,11 +114,9 @@ def pick_executor_wallet():
             if found:
                 wallets = found
                 break
-
     if not wallets:
         print("ERROR: No wallets found in Circle Mainnet account!")
         exit(1)
-
     sol_wallets = [w for w in wallets if "SOL" in w.get("blockchain", "").upper()] or wallets
     for w in sol_wallets:
         if "agent" in w.get("name", "").lower():
@@ -132,7 +137,6 @@ def build_raw_swap_tx(out_mint, buyer_addr):
         s_resp = requests.post(f"{JUP_BASE}/swap/v1/swap", json=swap_payload, timeout=15)
         if s_resp.status_code == 200:
             return s_resp.json()["swapTransaction"], "Jupiter"
-
     pump_payload = {
         "publicKey": buyer_addr,
         "action": "buy",
@@ -140,14 +144,13 @@ def build_raw_swap_tx(out_mint, buyer_addr):
         "denominatedInSol": "true",
         "amount": sol_amount,
         "slippage": 15,
-        "priorityFee": 0.0005,
+        "priorityFee": 0.0002,
         "pool": "auto"
     }
     p_resp = requests.post(f"{PUMP_BASE}/api/trade-local", json=pump_payload, timeout=15)
     if p_resp.status_code == 200 and len(p_resp.content) > 50:
         raw_b64 = base64.b64encode(p_resp.content).decode("utf-8")
         return raw_b64, "PumpFun"
-
     raise RuntimeError(f"Route unavailable (Jup={q_resp.status_code}, Pump={p_resp.status_code})")
 
 def sign_and_broadcast_circle(raw_tx_b64, wallet_id, cipher_fn):
@@ -165,12 +168,10 @@ def sign_and_broadcast_circle(raw_tx_b64, wallet_id, cipher_fn):
     )
     if resp.status_code not in (200, 201):
         raise RuntimeError(f"Circle sign/transaction {resp.status_code}: {resp.text[:250]}")
-
     data = resp.json().get("data", {})
     signed_tx_b64 = data.get("signedTransaction") or data.get("rawTransaction")
     if not signed_tx_b64:
         raise RuntimeError(f"No signedTransaction returned: {json.dumps(data)[:200]}")
-
     rpc_payload = {
         "jsonrpc": "2.0",
         "id": 1,
@@ -191,7 +192,6 @@ def main():
     public_key_pem = pk_resp.json()["data"]["publicKey"]
     pub_key = serialization.load_pem_public_key(public_key_pem.encode("utf-8"))
     secret_bytes = bytes.fromhex(entity_secret_hex)
-
     def fresh_ciphertext():
         enc = pub_key.encrypt(
             secret_bytes,
@@ -202,12 +202,11 @@ def main():
             )
         )
         return base64.b64encode(enc).decode("utf-8")
-
     agent_node = pick_executor_wallet()
     agent_id = agent_node["id"]
     agent_addr = agent_node["address"]
-    print(f"Circle Mainnet Executor (Agent Node 01): {agent_addr} ({agent_id})")
-
+    sol_bal = get_sol_balance(agent_addr)
+    print(f"Circle Mainnet Executor (Agent Node 01): {agent_addr} | Balance: {sol_bal:.4f} SOL")
     body_mints = fetch_mints(BODY_WALLET, include_zero=False)[:7]
     wing_mints = []
     for w in WING_WALLETS:
@@ -221,23 +220,31 @@ def main():
                 wing_mints.append(m)
             if len(wing_mints) >= 110:
                 break
-
     wing_mints = wing_mints[:110]
     print(f"Discovered Body tokens: {len(body_mints)}, Wing tokens: {len(wing_mints)}")
-
     if mode == "DRY_RUN":
         body_mints = body_mints[:1]
         wing_mints = wing_mints[:1]
-
     tasks = [("BODY", m) for m in body_mints] + [("WING", m) for m in wing_mints]
-
+    needed_sol = round(len(tasks) * (sol_amount + 0.0024) + 0.02, 2)
+    if sol_bal < needed_sol:
+        warn_msg = (
+            f"LOW SOL BALANCE ON AGENT NODE 01\n"
+            f"Address: {agent_addr}\n"
+            f"Current: {sol_bal:.4f} SOL\n"
+            f"Required for {len(tasks)} buys: ~{needed_sol} SOL\n"
+            f"Please top up Agent Node 01 and re-run!"
+        )
+        print(warn_msg)
+        send_tg(warn_msg)
+        exit(1)
     send_tg(
         f"AMRITA CIRCLE MAINNET SWARM STARTED\n"
         f"Mode: {mode}\n"
         f"Executor: Agent Node 01 ({agent_addr[:6]}...{agent_addr[-4:]})\n"
+        f"Balance: {sol_bal:.4f} SOL\n"
         f"Targets: {len(body_mints)} BODY + {len(wing_mints)} WINGS x {sol_amount} SOL"
     )
-
     success_count = 0
     for idx, (layer, out_mint) in enumerate(tasks, start=1):
         label = f"{layer}_{idx}"
@@ -250,15 +257,3 @@ def main():
                 f"[{idx}/{len(tasks)}] BOUGHT {label} via {dex_name}\n"
                 f"Mint: {out_mint[:6]}...{out_mint[-4:]}\n"
                 f"Spent: {sol_amount} SOL\n"
-                f"Solscan: {SCAN_BASE}{tx_hash}"
-            )
-            print(msg)
-            send_tg(msg)
-            time.sleep(1.5)
-        except Exception as err:
-            print(f"Failed {label}: {err}")
-
-    send_tg(f"AMRITA CIRCLE MAINNET FINISHED\nCompleted: {success_count}/{len(tasks)} buys.")
-
-if __name__ == "__main__":
-    main()
