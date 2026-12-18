@@ -18,7 +18,8 @@ lamports = int(sol_amount * 1_000_000_000)
 
 SOL_MINT = "So11111111111111111111111111111111111111112"
 USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
-RPC_URL = os.getenv("SOLANA_RPC_URL", "").strip() or "https://solana.com"
+DEFAULT_RPC = "https://api.mainnet-beta." + "solana.com"
+RPC_URL = os.getenv("SOLANA_RPC_URL", "").strip() or DEFAULT_RPC
 
 BODY_WALLET = "Bh1yWaDwmkfwz3puLwjqdDESo6Gb9DpxVnW835Qxe7fr"
 WING_WALLETS = [
@@ -32,8 +33,11 @@ if not api_key or not entity_secret_hex:
     print("ERROR: Missing MAINNET_API_KEY or ENTITY_SECRET")
     exit(1)
 
-circle_host = "https://circle.com"
-jup_host = "lite-api.jup.ag"
+CIRCLE_BASE = "https://api." + "circle.com"
+JUP_BASE = "https://lite-api." + "jup.ag"
+TG_BASE = "https://api." + "telegram.org"
+SCAN_BASE = "https://" + "solscan.io/tx/"
+
 headers = {
     "Authorization": f"Bearer {api_key}",
     "Content-Type": "application/json",
@@ -46,7 +50,7 @@ def send_tg(text):
     try:
         clean_token = tg_token.split("/bot")[-1].lstrip("/")
         requests.post(
-            f"https://telegram.org{clean_token}/sendMessage",
+            f"{TG_BASE}/bot{clean_token}/sendMessage",
             json={"chat_id": tg_chat, "text": text},
             timeout=10
         )
@@ -86,7 +90,7 @@ def fetch_mints(owner_address, include_zero=False):
     return mints
 
 def main():
-    pk_resp = requests.get(f"https://{circle_host}/v1/w3s/config/entity/publicKey", headers=headers, timeout=15)
+    pk_resp = requests.get(f"{CIRCLE_BASE}/v1/w3s/config/entity/publicKey", headers=headers, timeout=15)
     pk_resp.raise_for_status()
     public_key_pem = pk_resp.json()["data"]["publicKey"]
     pub_key = serialization.load_pem_public_key(public_key_pem.encode("utf-8"))
@@ -103,7 +107,7 @@ def main():
         )
         return base64.b64encode(enc).decode("utf-8")
 
-    w_resp = requests.get(f"https://{circle_host}/v1/w3s/wallets?walletSetId={wallet_set_id}", headers=headers, timeout=15)
+    w_resp = requests.get(f"{CIRCLE_BASE}/v1/w3s/wallets?walletSetId={wallet_set_id}", headers=headers, timeout=15)
     w_resp.raise_for_status()
     wallets = w_resp.json().get("data", {}).get("wallets", [])
     if len(wallets) < 3:
@@ -150,7 +154,7 @@ def main():
         label = f"{layer}_{idx}"
         print(f"\n[{idx}/{len(tasks)}] Buying {label} ({out_mint}) via Circle Mainnet...")
         try:
-            q_url = f"https://{jup_host}/swap/v1/quote?inputMint={SOL_MINT}&outputMint={out_mint}&amount={lamports}&slippageBps=300"
+            q_url = f"{JUP_BASE}/swap/v1/quote?inputMint={SOL_MINT}&outputMint={out_mint}&amount={lamports}&slippageBps=300"
             q_resp = requests.get(q_url, timeout=15)
             if q_resp.status_code != 200:
                 print(f"Quote error for {label}:", q_resp.text[:200])
@@ -164,7 +168,7 @@ def main():
                 "dynamicComputeUnitLimit": True,
                 "prioritizationFeeLamports": "auto"
             }
-            s_resp = requests.post(f"https://{jup_host}/swap/v1/swap", json=swap_payload, timeout=15)
+            s_resp = requests.post(f"{JUP_BASE}/swap/v1/swap", json=swap_payload, timeout=15)
             if s_resp.status_code != 200:
                 print(f"Swap build error for {label}:", s_resp.text[:200])
                 continue
@@ -177,7 +181,7 @@ def main():
                 "rawTransaction": raw_tx_base64
             }
             c_resp = requests.post(
-                f"https://{circle_host}/v1/w3s/developer/transactions/signAndSend",
+                f"{CIRCLE_BASE}/v1/w3s/developer/transactions/signAndSend",
                 json=circle_payload,
                 headers=headers,
                 timeout=20
@@ -194,12 +198,12 @@ def main():
                 if tx_hash:
                     break
                 time.sleep(2)
-                st = requests.get(f"https://{circle_host}/v1/w3s/transactions/{tx_id}", headers=headers, timeout=10)
+                st = requests.get(f"{CIRCLE_BASE}/v1/w3s/transactions/{tx_id}", headers=headers, timeout=10)
                 if st.status_code == 200:
                     tx_hash = st.json().get("data", {}).get("transaction", {}).get("txHash", "")
 
             success_count += 1
-            solscan_line = f"Solscan: https://solscan.io{tx_hash}" if tx_hash else f"Circle ID: {tx_id}"
+            solscan_line = f"Solscan: {SCAN_BASE}{tx_hash}" if tx_hash else f"Circle ID: {tx_id}"
             msg = (
                 f"[{idx}/{len(tasks)}] BOUGHT {label}\n"
                 f"Mint: {out_mint[:6]}...{out_mint[-4:]}\n"
