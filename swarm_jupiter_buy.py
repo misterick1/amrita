@@ -35,6 +35,7 @@ if not api_key or not entity_secret_hex:
 
 CIRCLE_BASE = "https://api." + "circle.com"
 JUP_BASE = "https://lite-api." + "jup.ag"
+PUMP_BASE = "https://" + "pumpportal.fun"
 TG_BASE = "https://api." + "telegram.org"
 SCAN_BASE = "https://" + "solscan.io/tx/"
 
@@ -76,6 +77,9 @@ def fetch_mints(owner_address, include_zero=False):
         }
         try:
             r = requests.post(RPC_URL, json=payload, timeout=15).json()
+            if "error" in r:
+                print(f"RPC error for {owner_address}: {r['error']}")
+                continue
             for item in r.get("result", {}).get("value", []):
                 info = item["account"]["data"]["parsed"]["info"]
                 mint = info["mint"]
@@ -89,40 +93,75 @@ def fetch_mints(owner_address, include_zero=False):
             print(f"RPC warn for {owner_address}: {e}")
     return mints
 
-def pick_executor_wallet():
-    # 1. Try specific WalletSet first, then fallback to all wallets in Circle Mainnet
-    urls = []
-    if wallet_set_id:
-        urls.append(f"{CIRCLE_BASE}/v1/w3s/wallets?walletSetId={wallet_set_id}")
-    urls.append(f"{CIRCLE_BASE}/v1/w3s/wallets")
+def build_raw_swap_tx(out_mint, buyer_addr):
+    # 1. Try Jupiter v1 first (graduated / Raydium / PumpSwap tokens)
+    q_url = f"{JUP_BASE}/swap/v1/quote?inputMint={SOL_MINT}&outputMint={out_mint}&amount={lamports}&slippageBps=500"
+    q_resp = requests.get(q_url, timeout=15)
+    if q_resp.status_code == 200:
+        swap_payload = {
+            "quoteResponse": q_resp.json(),
+            "userPublicKey": buyer_addr,
+            "wrapAndUnwrapSol": True,
+            "dynamicComputeUnitLimit": True,
+            "prioritizationFeeLamports": "auto"
+        }
+        s_resp = requests.post(f"{JUP_BASE}/swap/v1/swap", json=swap_payload, timeout=15)
+        if s_resp.status_code == 200:
+            return s_resp.json()["swapTransaction"], "Jupiter"
 
-    wallets = []
-    for u in urls:
-        resp = requests.get(u, headers=headers, timeout=15)
-        if resp.status_code == 200:
-            found = resp.json().get("data", {}).get("wallets", [])
-            if found:
-                wallets = found
-                break
+    # 2. Fallback to PumpPortal Local Trade API (bonding curve Pump.fun tokens)
+    pump_payload = {
+        "publicKey": buyer_addr,
+        "action": "buy",
+        "mint": out_mint,
+        "denominatedInSol": "true",
+        "amount": sol_amount,
+        "slippage": 15,
+        "priorityFee": 0.0005,
+        "pool": "auto"
+    }
+    p_resp = requests.post(f"{PUMP_BASE}/api/trade-local", json=pump_payload, timeout=15)
+    if p_resp.status_code == 200 and len(p_resp.content) > 50:
+        raw_b64 = base64.b64encode(p_resp.content).decode("utf-8")
+        return raw_b64, "PumpFun"
 
-    if not wallets:
-        print("ERROR: No wallets found in Circle Mainnet account at all!")
-        exit(1)
+    raise RuntimeError(f"Route unavailable (Jup={q_resp.status_code}, Pump={p_resp.status_code})")
 
-    print(f"Found {len(wallets)} wallet(s) in Circle Mainnet:")
-    for i, w in enumerate(wallets):
-        print(f"  [{i}] name={w.get('name')} blockchain={w.get('blockchain')} addr={w.get('address')}")
+def sign_and_broadcast_circle(raw_tx_b64, wallet_id, cipher_fn):
+    payload = {
+        "idempotencyKey": str(uuid.uuid4()),
+        "entitySecretCiphertext": cipher_fn(),
+        "walletId": wallet_id,
+        "rawTransaction": raw_tx_b64
+    }
+    resp = requests.post(
+        f"{CIRCLE_BASE}/v1/w3s/developer/transactions/signTransaction",
+        json=payload,
+        headers=headers,
+        timeout=20
+    )
+    if resp.status_code not in (200, 201):
+        raise RuntimeError(f"Circle signTransaction {resp.status_code}: {resp.text[:250]}")
 
-    # Filter Solana wallets
-    sol_wallets = [w for w in wallets if "SOL" in w.get("blockchain", "").upper()] or wallets
+    data = resp.json().get("data", {})
+    signed_tx_b64 = data.get("signedTransaction") or data.get("rawTransaction")
+    if not signed_tx_b64:
+        raise RuntimeError(f"No signedTransaction returned: {json.dumps(data)[:200]}")
 
-    # Prefer wallet named 'Agent Node 01'
-    for w in sol_wallets:
-        if "agent" in w.get("name", "").lower():
-            return w
-
-    # Otherwise take index 2 if >=3 wallets, else the last wallet
-    return sol_wallets[2] if len(sol_wallets) >= 3 else sol_wallets[-1]
+    # Broadcast signed transaction to Solana Mainnet RPC
+    rpc_payload = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "sendTransaction",
+        "params": [
+            signed_tx_b64,
+            {"encoding": "base64", "skipPreflight": False, "maxRetries": 3}
+        ]
+    }
+    rpc_res = requests.post(RPC_URL, json=rpc_payload, timeout=20).json()
+    if "error" in rpc_res:
+        raise RuntimeError(f"Solana RPC sendTransaction error: {rpc_res['error']}")
+    return rpc_res.get("result", "")
 
 def main():
     pk_resp = requests.get(f"{CIRCLE_BASE}/v1/w3s/config/entity/publicKey", headers=headers, timeout=15)
@@ -142,13 +181,17 @@ def main():
         )
         return base64.b64encode(enc).decode("utf-8")
 
-    agent_node = pick_executor_wallet()
+    w_resp = requests.get(f"{CIRCLE_BASE}/v1/w3s/wallets?walletSetId={wallet_set_id}", headers=headers, timeout=15)
+    w_resp.raise_for_status()
+    wallets = w_resp.json().get("data", {}).get("wallets", [])
+    sol_wallets = [w for w in wallets if "SOL" in w.get("blockchain", "").upper()] or wallets
+    agent_node = sol_wallets[2] if len(sol_wallets) >= 3 else sol_wallets[-1]
+
     agent_id = agent_node["id"]
     agent_addr = agent_node["address"]
-    agent_name = agent_node.get("name", "Executor")
-    print(f"Selected Circle Mainnet Executor ({agent_name}): {agent_addr} ({agent_id})")
+    print(f"Circle Mainnet Executor (Agent Node 01): {agent_addr} ({agent_id})")
 
-    body_mints = fetch_mints(BODY_WALLET, include_zero=False)
+    body_mints = fetch_mints(BODY_WALLET, include_zero=False)[:7]
     wing_mints = []
     for w in WING_WALLETS:
         found = fetch_mints(w, include_zero=False)
@@ -174,76 +217,29 @@ def main():
     send_tg(
         f"AMRITA CIRCLE MAINNET SWARM STARTED\n"
         f"Mode: {mode}\n"
-        f"Executor: {agent_name} ({agent_addr[:6]}...{agent_addr[-4:]})\n"
+        f"Executor: Agent Node 01 ({agent_addr[:6]}...{agent_addr[-4:]})\n"
         f"Targets: {len(body_mints)} BODY + {len(wing_mints)} WINGS x {sol_amount} SOL"
     )
 
     success_count = 0
     for idx, (layer, out_mint) in enumerate(tasks, start=1):
         label = f"{layer}_{idx}"
-        print(f"\n[{idx}/{len(tasks)}] Buying {label} ({out_mint}) via Circle Mainnet...")
+        print(f"\n[{idx}/{len(tasks)}] Buying {label} ({out_mint})...")
         try:
-            q_url = f"{JUP_BASE}/swap/v1/quote?inputMint={SOL_MINT}&outputMint={out_mint}&amount={lamports}&slippageBps=300"
-            q_resp = requests.get(q_url, timeout=15)
-            if q_resp.status_code != 200:
-                print(f"Quote error for {label}:", q_resp.text[:200])
-                continue
-            quote_data = q_resp.json()
-
-            swap_payload = {
-                "quoteResponse": quote_data,
-                "userPublicKey": agent_addr,
-                "wrapAndUnwrapSol": True,
-                "dynamicComputeUnitLimit": True,
-                "prioritizationFeeLamports": "auto"
-            }
-            s_resp = requests.post(f"{JUP_BASE}/swap/v1/swap", json=swap_payload, timeout=15)
-            if s_resp.status_code != 200:
-                print(f"Swap build error for {label}:", s_resp.text[:200])
-                continue
-            raw_tx_base64 = s_resp.json()["swapTransaction"]
-
-            circle_payload = {
-                "idempotencyKey": str(uuid.uuid4()),
-                "entitySecretCiphertext": fresh_ciphertext(),
-                "walletId": agent_id,
-                "rawTransaction": raw_tx_base64
-            }
-            c_resp = requests.post(
-                f"{CIRCLE_BASE}/v1/w3s/developer/transactions/signAndSend",
-                json=circle_payload,
-                headers=headers,
-                timeout=20
-            )
-            if c_resp.status_code not in (200, 201):
-                print(f"Circle status {c_resp.status_code}: {c_resp.text[:200]}")
-                continue
-
-            tx_data = c_resp.json().get("data", {})
-            tx_id = tx_data.get("id", "")
-            tx_hash = tx_data.get("txHash", "")
-
-            for _ in range(6):
-                if tx_hash:
-                    break
-                time.sleep(2)
-                st = requests.get(f"{CIRCLE_BASE}/v1/w3s/transactions/{tx_id}", headers=headers, timeout=10)
-                if st.status_code == 200:
-                    tx_hash = st.json().get("data", {}).get("transaction", {}).get("txHash", "")
-
+            raw_tx_b64, dex_name = build_raw_swap_tx(out_mint, agent_addr)
+            tx_hash = sign_and_broadcast_circle(raw_tx_b64, agent_id, fresh_ciphertext)
             success_count += 1
-            solscan_line = f"Solscan: {SCAN_BASE}{tx_hash}" if tx_hash else f"Circle ID: {tx_id}"
             msg = (
-                f"[{idx}/{len(tasks)}] BOUGHT {label}\n"
+                f"[{idx}/{len(tasks)}] BOUGHT {label} via {dex_name}\n"
                 f"Mint: {out_mint[:6]}...{out_mint[-4:]}\n"
                 f"Spent: {sol_amount} SOL\n"
-                f"{solscan_line}"
+                f"Solscan: {SCAN_BASE}{tx_hash}"
             )
             print(msg)
             send_tg(msg)
             time.sleep(1.5)
         except Exception as err:
-            print(f"Exception on {label}: {err}")
+            print(f"Failed {label}: {err}")
 
     send_tg(f"AMRITA CIRCLE MAINNET FINISHED\nCompleted: {success_count}/{len(tasks)} buys.")
 
