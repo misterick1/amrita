@@ -14,6 +14,7 @@ BODY_WALLET = "Bh1yWaDwmkfwz3puLwjqdDESo6Gb9DpxVnW835Qxe7fr"
 SOL_MINT = "So11111111111111111111111111111111111111112"
 USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 
+DEX_API = "https://api." + "https://dexscreener.com"
 JUP_PRICE = "https://api." + "jup.ag/price/v2"
 JUP_SWAP = "https://lite-api." + "jup.ag/swap/v1"
 CIRCLE_BASE = "https://api." + "circle.com"
@@ -45,19 +46,41 @@ def get_holdings(owner):
             print(f"RPC warn {owner}: {e}")
     return holdings
 
-def fetch_prices(mints):
+def fetch_market_data(mints):
     prices = {}
-    chunk_size = 50
-    for i in range(0, len(mints), chunk_size):
-        chunk = ",".join(mints[i:i + chunk_size])
+    symbols = {}
+    # 1. DexScreener batch lookup (30 tokens per call, supports Pump.fun & Raydium)
+    for i in range(0, len(mints), 30):
+        chunk = ",".join(mints[i:i + 30])
+        try:
+            res = requests.get(f"{DEX_API}/{chunk}", timeout=15)
+            if res.status_code == 200 and isinstance(res.json(), list):
+                for pair in res.json():
+                    base = pair.get("baseToken", {})
+                    m = base.get("address")
+                    p_usd = float(pair.get("priceUsd") or 0)
+                    sym = base.get("symbol", "")
+                    if m and p_usd > 0:
+                        if m not in prices:
+                            prices[m] = p_usd
+                        if sym and m not in symbols:
+                            symbols[m] = sym
+        except Exception as e:
+            print("DexScreener warn:", e)
+        time.sleep(0.3)
+
+    # 2. Jupiter Price v2 fallback for any remaining tokens
+    missing = [m for m in mints if m not in prices]
+    for i in range(0, len(missing), 50):
+        chunk = ",".join(missing[i:i + 50])
         try:
             r = requests.get(f"{JUP_PRICE}?ids={chunk}", timeout=12).json()
             for m, pdata in r.get("data", {}).items():
                 if pdata and pdata.get("price"):
                     prices[m] = float(pdata["price"])
         except Exception as e:
-            print("Price warn:", e)
-    return prices
+            print("Jupiter price warn:", e)
+    return prices, symbols
 
 def sell_wing_to_sol(mint, raw_amount, wallet_id, cipher_fn, headers):
     q = requests.get(f"{JUP_SWAP}/quote?inputMint={mint}&outputMint={SOL_MINT}&amount={raw_amount}&slippageBps=500", timeout=15)
@@ -82,26 +105,27 @@ def main():
     body_set = set(get_holdings(BODY_WALLET).keys())
     agent_holdings = get_holdings(AGENT_ADDR)
     all_mints = list(agent_holdings.keys())
-    prices = fetch_prices(all_mints + [SOL_MINT])
+    prices, symbols = fetch_market_data(all_mints + [SOL_MINT])
     sol_price = prices.get(SOL_MINT, 0.0)
 
     body_val, wings_val = 0.0, 0.0
     scored_wings = []
     for m, info in agent_holdings.items():
         usd = info["ui"] * prices.get(m, 0.0)
+        label = symbols.get(m) or f"{m[:5]}..{m[-4:]}"
         if m in body_set:
             body_val += usd
         else:
             wings_val += usd
-            scored_wings.append((usd, m, info["raw"]))
+            scored_wings.append((usd, label, m, info["raw"]))
 
     scored_wings.sort(reverse=True)
     total_usd = sol_bal * sol_price + body_val + wings_val
 
     top_lines = []
-    for rank, (usd, m, _) in enumerate(scored_wings[:3], 1):
-        top_lines.append(f"#{rank} `{m[:6]}...{m[-4:]}` (~${usd:.2f})")
-    top_str = " | ".join(top_lines) if top_lines else "Indexing initial liquidity"
+    for rank, (usd, label, _, _) in enumerate(scored_wings[:3], 1):
+        top_lines.append(f"#{rank} `${label}` (~${usd:.2f})")
+    top_str = " | ".join(top_lines) if top_lines else "Indexing liquidity"
 
     rebalance_logs = []
     if MODE == "REBALANCE" and API_KEY and SECRET_HEX:
@@ -114,11 +138,11 @@ def main():
         sol_w = [w for w in w_list if w.get("address") == AGENT_ADDR]
         if sol_w:
             wid = sol_w[0]["id"]
-            for usd, m, raw_amt in scored_wings:
+            for usd, label, m, raw_amt in scored_wings:
                 if usd >= 1.50 and raw_amt > 10:
                     tx = sell_wing_to_sol(m, raw_amt // 2, wid, cipher_fn, headers)
                     if tx:
-                        rebalance_logs.append(f"Harvested 50% of {m[:6]}... -> {SCAN_TX}{tx}")
+                        rebalance_logs.append(f"Harvested 50% of ${label} -> {SCAN_TX}{tx}")
                         time.sleep(3)
 
     status_md = f"""# AMRITA-MIR — Live Mainnet Swarm Telemetry
@@ -130,11 +154,13 @@ def main():
 | **Executor Node** | [`{AGENT_ADDR}`]({SCAN_ACC}) |
 | **Active Token Nodes** | **{len(all_mints)}** (`{len(body_set)}` Body Core + `{max(0, len(all_mints) - len(body_set))}` Wings) |
 | **SOL Gas Reserve** | **{sol_bal:.4f} SOL** (~${sol_bal * sol_price:.2f}) |
-| **Estimated Swarm Value** | **~${total_usd:.2f} USDC** |
+| **Body Core Value** | **~${body_val:.2f} USDC** |
+| **Wings Swarm Value** | **~${wings_val:.2f} USDC** |
+| **Total Portfolio Value** | **~${total_usd:.2f} USDC** |
 | **Top 3 Wing Leaders** | {top_str} |
 | **Execution Mode** | `{MODE}` |
 
-> *Updated automatically via GitHub Actions, Circle Mainnet API & Jupiter Price Engine.*
+> *Updated automatically via GitHub Actions, Circle Mainnet API & DexScreener Market Engine.*
 """
     with open("STATUS.md", "w", encoding="utf-8") as f:
         f.write(status_md)
@@ -143,8 +169,8 @@ def main():
         f"AMRITA SWARM INTELLIGENCE REPORT\n"
         f"Time: {now_utc}\n"
         f"Active Nodes: {len(all_mints)} tokens\n"
-        f"Gas Reserve: {sol_bal:.4f} SOL\n"
-        f"Est. Portfolio: ~${total_usd:.2f}\n"
+        f"Gas Reserve: {sol_bal:.4f} SOL (~${sol_bal * sol_price:.2f})\n"
+        f"Total Portfolio: ~${total_usd:.2f}\n"
         f"Top Wings: {top_str.replace('`', '')}\n"
         f"STATUS.md updated in GitHub!"
     )
