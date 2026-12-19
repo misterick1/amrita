@@ -9,12 +9,13 @@ TG_TOKEN = os.getenv("TG_TOKEN", "").strip()
 TG_CHAT = os.getenv("TG_CHAT_ID", "").strip()
 MODE = os.getenv("MODE", "REPORT_ONLY").strip() or "REPORT_ONLY"
 
-AGENT_ADDR = "Hsp3PxzntoPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a"
-BODY_WALLET = "8HiyHwAmkfmzJpuLacqB3Eeb6bD3PoVhN8535Qxe7fr"
+AGENT_ADDR = "Hsp3PxzntoPnxCGS8S5RNYgndjG5LrL8nzaCCyaQzg5a"
+BODY_WALLET = "AcZKrWou4kQbLJqDLZpziukv6KupSiSQhyxbixt1ccFt"
+GAS_WALLET = "E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN"
 SOL_MINT = "So11111111111111111111111111111111111111112"
 USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 
-PROTECTED_SYMBOLS = {"USDC", "USDT", "SOL", "ANTX", "NVDA", "ORCL", "SPCXX", "CRCL"}
+PROTECTED_SYMBOLS = {"USDC", "USDT", "SOL", "ANTX", "NVDA", "NVDAX", "ORCL", "ORCLX", "SPCXX", "CRCL", "CRCLX"}
 
 DEX_API = ".".join(["https://api", "dexscreener", "com/tokens/v1/solana"])
 JUP_PRICE = ".".join(["https://api", "jup", "ag/price/v2"])
@@ -36,6 +37,13 @@ def send_tg(text):
             requests.post(f"{TG_BASE}/bot{tok}/sendMessage", json={"chat_id": TG_CHAT, "text": text}, timeout=10)
         except Exception as e:
             print("TG warn:", e)
+
+def get_sol_balance(owner):
+    try:
+        res = requests.post(RPC_URL, json={"jsonrpc": "2.0", "id": 1, "method": "getBalance", "params": [owner]}, timeout=15).json()
+        return res.get("result", {}).get("value", 0) / 1e9
+    except Exception:
+        return 0.0
 
 def get_holdings(owner):
     holdings = {}
@@ -190,29 +198,44 @@ def run_rebalance(scored_wings):
 
 def main():
     now_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    sol_res = requests.post(RPC_URL, json={"jsonrpc": "2.0", "id": 1, "method": "getBalance", "params": [AGENT_ADDR]}, timeout=15).json()
-    sol_bal = sol_res.get("result", {}).get("value", 0) / 1e9
+    agent_sol = get_sol_balance(AGENT_ADDR)
+    body_sol = get_sol_balance(BODY_WALLET)
+    gas_sol = get_sol_balance(GAS_WALLET)
+    sol_bal = agent_sol + body_sol + gas_sol
 
     body_holdings = get_holdings(BODY_WALLET)
-    body_set = set(body_holdings.keys())
-
     agent_holdings = get_holdings(AGENT_ADDR)
-    all_mints = list(agent_holdings.keys())
 
-    prices, symbols = fetch_market_data(list(set(all_mints + list(body_set) + [SOL_MINT])), agent_holdings)
+    combined_holdings = {}
+    for m, info in body_holdings.items():
+        combined_holdings[m] = {"ui": info["ui"], "raw": info["raw"]}
+    for m, info in agent_holdings.items():
+        if m in combined_holdings:
+            combined_holdings[m]["ui"] += info["ui"]
+            combined_holdings[m]["raw"] += info["raw"]
+        else:
+            combined_holdings[m] = {"ui": info["ui"], "raw": info["raw"]}
+
+    all_mints = list(combined_holdings.keys())
+    prices, symbols = fetch_market_data(list(set(all_mints + [SOL_MINT])), combined_holdings)
     sol_price = prices.get(SOL_MINT, 0.0)
 
     body_val, wings_val = 0.0, 0.0
     body_count, wings_count = 0, 0
     scored_wings = []
 
+    for m, info in body_holdings.items():
+        body_val += info["ui"] * prices.get(m, 0.0)
+        body_count += 1
+
     for m, info in agent_holdings.items():
         usd = info["ui"] * prices.get(m, 0.0)
         label = symbols.get(m) or f"{m[:5]}..{m[-4:]}"
-        is_protected = label.upper() in PROTECTED_SYMBOLS
-        if m in body_set or is_protected:
+        is_protected = (label.upper() in PROTECTED_SYMBOLS) or (label.endswith("x") and prices.get(m, 0.0) > 5.0)
+        if m in body_holdings or is_protected:
             body_val += usd
-            body_count += 1
+            if m not in body_holdings:
+                body_count += 1
         else:
             wings_val += usd
             wings_count += 1
@@ -232,6 +255,8 @@ def main():
         f"| Metric | Live Mainnet Value |\n"
         f"| :--- | :--- |\n"
         f"| **Executor Node** | `{AGENT_ADDR}` |\n"
+        f"| **Treasury Core** | `{BODY_WALLET}` |\n"
+        f"| **Gas & Ops Node** | `{GAS_WALLET}` |\n"
         f"| **Active Token Nodes** | **{len(all_mints)}** ({body_count} Body Core • {wings_count} Wings) |\n"
         f"| **SOL Gas Reserve** | `{sol_bal:.4f} SOL` (~${sol_bal * sol_price:.2f}) |\n"
         f"| **Body Core Value** | **~${body_val:.2f} USDC** |\n"
