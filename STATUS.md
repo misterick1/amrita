@@ -1,16 +1,16 @@
 # AMRITA-MIR — Live Mainnet Swarm Telemetry
 
-*Last Autonomous Sync:* **2026-12-19 19:37 UTC**
+*Last Autonomous Sync:* **2026-12-19 23:09 UTC**
 
 | Metric | Live Mainnet Value |
 | :--- | :--- |
-| **Executor Node** | [`Hsp3PxzntoPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a`](https://solscan.io/account/Hsp3PxzntoPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a) |
-| **Active Token Nodes** | **103** (`12` Body Core + `91` Wings) |
-| **SOL Gas Reserve** | **0.4013 SOL** (~$0.00) |
+| **Executor Node** | `Hqg9PzcntoPnacG585RNVgndjG5LrL3nzaCCyaQzg5a` |
+| **Active Token Nodes** | **0** (0 Body Core • 0 Wings) |
+| **SOL Gas Reserve** | `0.0000 SOL` (~$0.00) |
 | **Body Core Value** | **~$0.00 USDC** |
 | **Wings Swarm Value** | **~$0.00 USDC** |
 | **Total Portfolio Value** | **~$0.00 USDC** |
-| **Top 3 Wing Leaders** | #1 `$pQsYK..pump` (~$0.00) | #2 `$HgZo4..pump` (~$0.00) | #3 `$Hfhtp..pump` (~$0.00) |
+| **Top 3 Wing Leaders** | Indexing liquidity |
 | **Execution Mode** | `REPORT_ONLY` |
 
 > *Updated automatically via GitHub Actions, Circle Mainnet API & DexScreener Market Engine.*
