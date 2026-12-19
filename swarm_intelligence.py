@@ -2,7 +2,7 @@ import os, json, time, uuid, base64, datetime, requests
 from cryptography.hazmat.primitives import serialization, hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 
-RPC_URL = os.getenv("SOLANA_RPC_URL", "").strip() or "https://solana.com"
+RPC_URL = os.getenv("SOLANA_RPC_URL", "").strip() or ("https://api.mainnet-beta." + "solana.com")
 API_KEY = os.getenv("MAINNET_API_KEY", "").strip()
 SECRET_HEX = os.getenv("ENTITY_SECRET", "").strip()
 TG_TOKEN = os.getenv("TG_TOKEN", "").strip()
@@ -14,17 +14,20 @@ BODY_WALLET = "8HiyHwAmkfmzJpuLacqB3Eeb6bD3PoVhN8535Qxe7fr"
 SOL_MINT = "So11111111111111111111111111111111111111112"
 USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 
-DEX_API = "https://dexscreener.com"
-JUP_PRICE = "https://jup.ag"
-JUP_SWAP = "https://jup.ag"
-CIRCLE_BASE = "https://circle.com"
-TG_BASE = "https://telegram.org"
-SCAN_ACC = f"https://solscan.io{AGENT_ADDR}"
-SCAN_TX = "https://solscan.io"
+# Защита стейблов и 5 цифровых акций от продажи при REBALANCE
+PROTECTED_SYMBOLS = {"USDC", "USDT", "SOL", "ANTX", "NVDA", "ORCL", "SPCXX", "CRCL"}
+
+DEX_API = "https://api." + "https://dexscreener.com"
+JUP_PRICE = "https://api." + "jup.ag/price/v2"
+JUP_QUOTE = "https://lite-api." + "jup.ag/swap/v1/quote"
+JUP_SWAP = "https://lite-api." + "jup.ag/swap/v1/swap"
+CIRCLE_BASE = "https://api." + "circle.com"
+TG_BASE = "https://api." + "telegram.org"
+SCAN_TX = "https://" + "solscan.io/tx/"
 
 TOKEN_PROGRAMS = [
-    "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",  # Classic SPL Token
-    "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",  # Token-2022 (pump.fun / RWA / xStocks)
+    "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",  # Classic SPL Token (103 токена)
+    "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",  # Token-2022 (акции xStocks + новые монеты)
 ]
 
 
@@ -72,17 +75,16 @@ def get_holdings(owner):
             except Exception as e:
                 print(f"RPC warn ({owner[:6]} / {prog[:6]}):", e)
                 time.sleep(1.0)
-        time.sleep(0.4)
+        time.sleep(0.5)
     return holdings
 
 
-def fetch_market_data(mints):
+def fetch_market_data(mints, holdings_map):
     prices = {USDC_MINT: 1.0}
     symbols = {SOL_MINT: "SOL", USDC_MINT: "USDC"}
-
     unique_mints = list(dict.fromkeys(mints))
 
-    # 1. DexScreener batch lookup (30 tokens per call, supports Pump.fun, Raydium & Token-2022)
+    # 1. DexScreener batch lookup (по 30 токенов за запрос)
     for i in range(0, len(unique_mints), 30):
         chunk = ",".join(unique_mints[i : i + 30])
         try:
@@ -100,13 +102,11 @@ def fetch_market_data(mints):
                             prices[m] = p_usd
                         if sym and m not in symbols:
                             symbols[m] = sym
-            else:
-                print(f"DexScreener HTTP {res.status_code}")
         except Exception as e:
             print("DexScreener warn:", e)
         time.sleep(0.35)
 
-    # 2. Jupiter Price v2 fallback for any remaining tokens (including SOL & xStocks)
+    # 2. Jupiter Price v2 для оставшихся токенов и акций
     missing = [m for m in unique_mints if m not in prices]
     for i in range(0, len(missing), 50):
         chunk = ",".join(missing[i : i + 50])
@@ -120,11 +120,11 @@ def fetch_market_data(mints):
         except Exception as e:
             print("Jupiter price warn:", e)
 
-    # 3. Direct Jupiter Quote fallback for SOL price if still missing
+    # 3. Точная цена SOL через котировку Jupiter (1 SOL -> USDC)
     if SOL_MINT not in prices or prices[SOL_MINT] <= 0:
         try:
             q = requests.get(
-                f"{JUP_SWAP}/quote?inputMint={SOL_MINT}&outputMint={USDC_MINT}&amount=1000000000&slippageBps=50",
+                f"{JUP_QUOTE}?inputMint={SOL_MINT}&outputMint={USDC_MINT}&amount=1000000000&slippageBps=50",
                 timeout=10,
             )
             if q.status_code == 200:
@@ -132,20 +132,38 @@ def fetch_market_data(mints):
                 if out_amt > 0:
                     prices[SOL_MINT] = out_amt / 1e6
         except Exception as e:
-            print("SOL quote price warn:", e)
+            print("SOL quote warn:", e)
+
+    # 4. Точечная оценка через Jupiter Quote для дорогих акций/монет без цены (например xStocks)
+    still_missing = [m for m in unique_mints if m not in prices and m in holdings_map]
+    for m in still_missing[:15]:
+        info = holdings_map[m]
+        if info["raw"] > 0 and info["ui"] > 0:
+            try:
+                q = requests.get(
+                    f"{JUP_QUOTE}?inputMint={m}&outputMint={USDC_MINT}&amount={info['raw']}&slippageBps=100",
+                    timeout=8,
+                )
+                if q.status_code == 200:
+                    out_usdc = int(q.json().get("outAmount", 0)) / 1e6
+                    if out_usdc > 0:
+                        prices[m] = out_usdc / info["ui"]
+                time.sleep(0.25)
+            except Exception:
+                pass
 
     return prices, symbols
 
 
 def sell_wing_to_sol(mint, raw_amount, wallet_id, cipher_fn, headers):
     q = requests.get(
-        f"{JUP_SWAP}/quote?inputMint={mint}&outputMint={SOL_MINT}&amount={raw_amount}&slippageBps=500",
+        f"{JUP_QUOTE}?inputMint={mint}&outputMint={SOL_MINT}&amount={raw_amount}&slippageBps=500",
         timeout=15,
     )
     if q.status_code != 200:
         return None
     s = requests.post(
-        f"{JUP_SWAP}/swap",
+        JUP_SWAP,
         json={
             "quoteResponse": q.json(),
             "userPublicKey": AGENT_ADDR,
@@ -200,7 +218,7 @@ def main():
     agent_holdings = get_holdings(AGENT_ADDR)
     all_mints = list(agent_holdings.keys())
 
-    prices, symbols = fetch_market_data(list(set(all_mints + list(body_set) + [SOL_MINT])))
+    prices, symbols = fetch_market_data(list(set(all_mints + list(body_set) + [SOL_MINT])), agent_holdings)
     sol_price = prices.get(SOL_MINT, 0.0)
 
     body_val, wings_val = 0.0, 0.0
@@ -210,7 +228,8 @@ def main():
     for m, info in agent_holdings.items():
         usd = info["ui"] * prices.get(m, 0.0)
         label = symbols.get(m) or f"{m[:5]}..{m[-4:]}"
-        if m in body_set:
+        is_protected = label.upper() in PROTECTED_SYMBOLS
+        if m in body_set or is_protected:
             body_val += usd
             body_count += 1
         else:
@@ -234,24 +253,3 @@ def main():
             "Accept": "application/json",
         }
         pk_pem = requests.get(f"{CIRCLE_BASE}/v1/w3s/config/entity/publicKey", headers=headers, timeout=15).json()["data"]["publicKey"]
-        pub_key = serialization.load_pem_public_key(pk_pem.encode("utf-8"))
-        sec_bytes = bytes.fromhex(SECRET_HEX)
-        cipher_fn = lambda: base64.b64encode(
-            pub_key.encrypt(
-                sec_bytes,
-                padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None),
-            )
-        ).decode("utf-8")
-        w_list = requests.get(f"{CIRCLE_BASE}/v1/w3s/wallets", headers=headers, timeout=15).json().get("data", {}).get("wallets", [])
-        sol_w = [w for w in w_list if w.get("address") == AGENT_ADDR]
-        if sol_w:
-            wid = sol_w[0]["id"]
-            for usd, label, m, raw_amt in scored_wings:
-                if m == USDC_MINT:
-                    continue
-                if usd >= 1.50 and raw_amt > 10:
-                    tx = sell_wing_to_sol(m, raw_amt // 2, wid, cipher_fn, headers)
-                    if tx:
-                        rebalance_logs.append(f"Harvested 50% of {label} -> {SCAN_TX}{tx}")
-                        time.sleep(3)
-
