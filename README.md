@@ -17,6 +17,21 @@
 - **`scripts/` & `tools/`** — Deployment, monitoring, and swarm management utilities.
 
 ---
+## Vision & Architecture: The "Body & Wings" Swarm Topology
+
+**Amrita-MIR** treats blockchain networks and tokens not merely as static ledger entries, but as **dynamic informational assets**—living nodes of human attention, time, and algorithmic coordination.
+
+### 1. Symbiotic Three-Layer Loop
+* **Foundational Anchor (Layer 1 — Bitcoin / Solana):** Provides deterministic consensus, cryptographic truth, and long-term trust.
+* **AI Orchestration Core ("The Body" — 7 Anchor Tokens):** Intelligent execution agents (`Agent Node 01` via Circle Developer-Controlled Wallets, Jupiter API, and PumpPortal) that process network signals, route liquidity, and expand the action space for participants.
+* **Swarm Periphery ("The Wings" — 106+ Ecosystem Nodes):** High-diversity community and technological tokens that capture real-time attention, experimentation, and wave-like growth across the ecosystem.
+
+### 2. Verified Mainnet Execution
+* **Executor Node (Circle Mainnet):** `Hsp3PxzntoPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a`
+* **On-Chain Proof:** 113 deterministic Mainnet acquisitions executed in two autonomous waves (`45/45` + `68/68` — 100% completion rate).
+
+* **Explorer:** https://solscan.io/account/Hsp3PxzntoPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a
+
 
 
 
