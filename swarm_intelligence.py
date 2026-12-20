@@ -227,3 +227,90 @@ def main():
             if m in body_holdings:
                 body_holdings[m]["ui"] += info["ui"]
                 body_holdings[m]["raw"] += info["raw"]
+            if m not in body_holdings:
+                body_holdings[m] = {"ui": info["ui"], "raw": info["raw"]}
+
+    agent_holdings = get_holdings(AGENT_ADDR)
+
+    combined_holdings = {}
+    for m, info in body_holdings.items():
+        combined_holdings[m] = {"ui": info["ui"], "raw": info["raw"]}
+    for m, info in agent_holdings.items():
+        if m in combined_holdings:
+            combined_holdings[m]["ui"] += info["ui"]
+            combined_holdings[m]["raw"] += info["raw"]
+        if m not in combined_holdings:
+            combined_holdings[m] = {"ui": info["ui"], "raw": info["raw"]}
+
+    all_mints = list(combined_holdings.keys())
+    prices, symbols = fetch_market_data(list(set(all_mints + [SOL_MINT])), combined_holdings)
+    sol_price = prices.get(SOL_MINT, 0.0)
+
+    body_val, wings_val = 0.0, 0.0
+    body_count, wings_count = 0, 0
+    scored_wings = list()
+
+    for m, info in body_holdings.items():
+        body_val += info["ui"] * prices.get(m, 0.0)
+        body_count += 1
+
+    for m, info in agent_holdings.items():
+        usd = info["ui"] * prices.get(m, 0.0)
+        label = symbols.get(m) or f"{m[:5]}..{m[-4:]}"
+        is_protected = (m in CORE_MINTS) or (label.upper() in PROTECTED_SYMBOLS) or (label.endswith("x") and prices.get(m, 0.0) > 5.0)
+        if m in body_holdings or is_protected:
+            body_val += usd
+            if m not in body_holdings:
+                body_count += 1
+        if not (m in body_holdings or is_protected):
+            wings_val += usd
+            wings_count += 1
+            scored_wings.append((usd, label, m, info["raw"]))
+
+    scored_wings.sort(reverse=True)
+    total_usd = sol_bal * sol_price + body_val + wings_val
+
+    top_lines = [f"#{rank} {label} (~${usd:.2f})" for rank, (usd, label, _, _) in enumerate(scored_wings[:3], 1)]
+    top_str = " | ".join(top_lines) if top_lines else "Indexing liquidity"
+
+    rebalance_logs = run_rebalance(scored_wings)
+
+    status_md = (
+        f"# AMRITA-MIR — Live Mainnet Swarm Telemetry\n\n"
+        f"**Last Autonomous Sync:** **{now_utc}**\n\n"
+        f"| Metric | Live Mainnet Value |\n"
+        f"| :--- | :--- |\n"
+        f"| **Executor Node** | `{AGENT_ADDR}` |\n"
+        f"| **Treasury Core** | `{BODY_WALLET}` |\n"
+        f"| **Creator Core (Body)** | `{CREATOR_WALLET}` |\n"
+        f"| **Gas & Ops Node** | `{GAS_WALLET}` |\n"
+        f"| **Active Token Nodes** | **{len(all_mints)}** ({body_count} Body Core • {wings_count} Wings) |\n"
+        f"| **SOL Gas Reserve** | `{sol_bal:.4f} SOL` (~${sol_bal * sol_price:.2f}) |\n"
+        f"| **Body Core Value** | **~${body_val:.2f} USDC** |\n"
+        f"| **Wings Swarm Value** | **~${wings_val:.2f} USDC** |\n"
+        f"| **Total Portfolio Value** | **~${total_usd:.2f} USDC** |\n"
+        f"| **Top 3 Wing Leaders** | {top_str} |\n"
+        f"| **Execution Mode** | `{MODE}` |\n\n"
+        f"> *Updated automatically via GitHub Actions, Circle Mainnet API & DexScreener Market Engine.*\n"
+    )
+    with open("STATUS.md", "w", encoding="utf-8") as f:
+        f.write(status_md)
+
+    tg_msg = (
+        f"AMRITA SWARM INTELLIGENCE REPORT\n"
+        f"Time: {now_utc}\n"
+        f"Active Nodes: {len(all_mints)} tokens ({body_count} Core / {wings_count} Wings)\n"
+        f"Gas Reserve: {sol_bal:.4f} SOL (~${sol_bal * sol_price:.2f})\n"
+        f"Body Core: ~${body_val:.2f} | Wings: ~${wings_val:.2f}\n"
+        f"Total Portfolio: ~${total_usd:.2f}\n"
+        f"Top Wings: {top_str}\n"
+        f"STATUS_md updated in GitHub!"
+    )
+    if rebalance_logs:
+        tg_msg += "\n\nRebalance:\n" + "\n".join(rebalance_logs)
+
+    print(tg_msg)
+    send_tg(tg_msg)
+
+if __name__ == "__main__":
+    main()
