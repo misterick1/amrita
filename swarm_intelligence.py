@@ -10,12 +10,27 @@ TG_CHAT = os.getenv("TG_CHAT_ID", "").strip()
 MODE = os.getenv("MODE", "REPORT_ONLY").strip() or "REPORT_ONLY"
 
 AGENT_ADDR = "Hsp3PxzntoPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a"
-BODY_WALLET = "AcZKrWou4kQbLJqDLZpziukv6KupSiSQhyxbixt1ccFt"
+BODY_WALLET = "AcZKrWou4kQbLjqDLZpiukv6KupSiSQhyxbixt1ccFt"
 GAS_WALLET = "E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN"
+CREATOR_WALLET = "Bh1yWaDwmkfwz3puLwjqdDESo6Gb9DpxVnW835Qxe7fr"
+
 SOL_MINT = "So11111111111111111111111111111111111111112"
 USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 
-PROTECTED_SYMBOLS = {"USDC", "USDT", "SOL", "ANTX", "NVDA", "NVDAX", "ORCL", "ORCLX", "SPCXX", "CRCL", "CRCLX"}
+CORE_MINTS = {
+    "2XNkytvTT4zfX3iKFDCUkBfxVRiUZqGunznWHZx7pump": "MIR",
+    "4j4imdQWJJ4mzqqAgj1n8WPT7MgmWuNYwowBYs6opump": "QNT",
+    "AZw5LPvrkFsKUpBk81gf6EmGY8Efjz1wuhEU9gU6pump": "UFN108",
+    "515mQ23H14gRZHgrzEAWziw8FyFT2PDskAoaWVtZpump": "$D-DREAM",
+    "2ixm8gyfR3VnN5vLhSz3a3ZgokYa6CtgBa892uTYpump": "MIR1",
+    "DZRvHbbqbKAxdL5pudJEcENryWAafLWpxB1KCRhvpump": "AANG",
+}
+
+PROTECTED_SYMBOLS = {
+    "USDC", "USDT", "SOL", "ANTX", "NVDA", "NVDAX",
+    "ORCL", "ORCLX", "SPCXX", "CRCL", "CRCLX",
+    "MIR", "QNT", "UFN108", "$D-DREAM", "MIR1", "AANG"
+}
 
 DEX_API = ".".join(["https://api", "dexscreener", "com/tokens/v1/solana"])
 JUP_PRICE = ".".join(["https://api", "jup", "ag/price/v2"])
@@ -84,6 +99,7 @@ def get_holdings(owner):
 def fetch_market_data(mints, holdings_map):
     prices = {USDC_MINT: 1.0}
     symbols = {SOL_MINT: "SOL", USDC_MINT: "USDC"}
+    symbols.update(CORE_MINTS)
     unique_mints = list(dict.fromkeys(mints))
 
     for i in range(0, len(unique_mints), 30):
@@ -135,7 +151,7 @@ def fetch_market_data(mints, holdings_map):
         info = holdings_map[m]
         if info["raw"] > 0 and info["ui"] > 0:
             try:
-                q = requests.get(f"{JUP_QUOTE}?inputMint={m}&outputMint={USDC_MINT}&amount={info['raw']}&slippageBps=100", timeout=8)
+                q = requests.get(f"{JUP_QUOTE}?inputMint={m}&outputMint={USDC_MINT}&amount={info['raw']}&slippageBps=100", timeout=10)
                 if q.status_code == 200:
                     out_usdc = int(q.json().get("outAmount", 0)) / 1e6
                     if out_usdc > 0:
@@ -145,13 +161,14 @@ def fetch_market_data(mints, holdings_map):
                 pass
 
     return prices, symbols
+
 def sell_wing_to_sol(mint, raw_amount, wallet_id, cipher_fn, headers):
     q = requests.get(f"{JUP_QUOTE}?inputMint={mint}&outputMint={SOL_MINT}&amount={raw_amount}&slippageBps=500", timeout=15)
     if q.status_code != 200:
         return None
     s = requests.post(
         JUP_SWAP,
-        json={"quoteResponse": q.json(), "userPublicKey": AGENT_ADDR, "wrapAndUnwrapSol": True, "dynamicComputeUnitLimit": True, "prioritizationFeeLamports": "auto"},
+        json={"quoteResponse": q.json(), "userPublicKey": AGENT_ADDR, "wrapAndUnwrapSol": True, "dynamicComputeUnitLimit": True},
         timeout=15,
     )
     if s.status_code != 200:
@@ -168,7 +185,7 @@ def sell_wing_to_sol(mint, raw_amount, wallet_id, cipher_fn, headers):
     signed = c.json()["data"]["signedTransaction"]
     res = requests.post(
         RPC_URL,
-        json={"jsonrpc": "2.0", "id": 1, "method": "sendTransaction", "params": [signed, {"encoding": "base64", "skipPreflight": False, "maxRetries": 3}]},
+        json={"jsonrpc": "2.0", "id": 1, "method": "sendTransaction", "params": [signed, {"encoding": "base64", "skipPreflight": True}]},
         timeout=20,
     ).json()
     return res.get("result")
@@ -181,13 +198,13 @@ def run_rebalance(scored_wings):
     pk_pem = requests.get(f"{CIRCLE_BASE}/v1/w3s/config/entity/publicKey", headers=headers, timeout=15).json()["data"]["publicKey"]
     pub_key = serialization.load_pem_public_key(pk_pem.encode("utf-8"))
     sec_bytes = bytes.fromhex(SECRET_HEX)
-    cipher_fn = lambda: base64.b64encode(pub_key.encrypt(sec_bytes, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))).decode("utf-8")
+    cipher_fn = lambda: base64.b64encode(pub_key.encrypt(sec_bytes, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))).decode()
     w_list = requests.get(f"{CIRCLE_BASE}/v1/w3s/wallets", headers=headers, timeout=15).json().get("data", {}).get("wallets", [])
     sol_w = next((w for w in w_list if w.get("address") == AGENT_ADDR), None)
     if sol_w:
         wid = sol_w["id"]
         for usd, label, m, raw_amt in scored_wings:
-            if m == USDC_MINT or label.upper() in PROTECTED_SYMBOLS:
+            if m in CORE_MINTS or m == USDC_MINT or label.upper() in PROTECTED_SYMBOLS:
                 continue
             if usd >= 1.50 and raw_amt > 10:
                 tx = sell_wing_to_sol(m, raw_amt // 2, wid, cipher_fn, headers)
@@ -204,84 +221,9 @@ def main():
     sol_bal = agent_sol + body_sol + gas_sol
 
     body_holdings = get_holdings(BODY_WALLET)
-    agent_holdings = get_holdings(AGENT_ADDR)
-
-    combined_holdings = {}
-    for m, info in body_holdings.items():
-        combined_holdings[m] = {"ui": info["ui"], "raw": info["raw"]}
-    for m, info in agent_holdings.items():
-        if m in combined_holdings:
-            combined_holdings[m]["ui"] += info["ui"]
-            combined_holdings[m]["raw"] += info["raw"]
-        else:
-            combined_holdings[m] = {"ui": info["ui"], "raw": info["raw"]}
-
-    all_mints = list(combined_holdings.keys())
-    prices, symbols = fetch_market_data(list(set(all_mints + [SOL_MINT])), combined_holdings)
-    sol_price = prices.get(SOL_MINT, 0.0)
-
-    body_val, wings_val = 0.0, 0.0
-    body_count, wings_count = 0, 0
-    scored_wings = []
-
-    for m, info in body_holdings.items():
-        body_val += info["ui"] * prices.get(m, 0.0)
-        body_count += 1
-
-    for m, info in agent_holdings.items():
-        usd = info["ui"] * prices.get(m, 0.0)
-        label = symbols.get(m) or f"{m[:5]}..{m[-4:]}"
-        is_protected = (label.upper() in PROTECTED_SYMBOLS) or (label.endswith("x") and prices.get(m, 0.0) > 5.0)
-        if m in body_holdings or is_protected:
-            body_val += usd
-            if m not in body_holdings:
-                body_count += 1
-        else:
-            wings_val += usd
-            wings_count += 1
-            scored_wings.append((usd, label, m, info["raw"]))
-
-    scored_wings.sort(reverse=True)
-    total_usd = sol_bal * sol_price + body_val + wings_val
-
-    top_lines = [f"#{rank} {label} (~${usd:.2f})" for rank, (usd, label, _, _) in enumerate(scored_wings[:3], 1)]
-    top_str = " | ".join(top_lines) if top_lines else "Indexing liquidity"
-
-    rebalance_logs = run_rebalance(scored_wings)
-
-    status_md = (
-        f"# AMRITA-MIR — Live Mainnet Swarm Telemetry\n\n"
-        f"*Last Autonomous Sync:* **{now_utc}**\n\n"
-        f"| Metric | Live Mainnet Value |\n"
-        f"| :--- | :--- |\n"
-        f"| **Executor Node** | `{AGENT_ADDR}` |\n"
-        f"| **Treasury Core** | `{BODY_WALLET}` |\n"
-        f"| **Gas & Ops Node** | `{GAS_WALLET}` |\n"
-        f"| **Active Token Nodes** | **{len(all_mints)}** ({body_count} Body Core • {wings_count} Wings) |\n"
-        f"| **SOL Gas Reserve** | `{sol_bal:.4f} SOL` (~${sol_bal * sol_price:.2f}) |\n"
-        f"| **Body Core Value** | **~${body_val:.2f} USDC** |\n"
-        f"| **Wings Swarm Value** | **~${wings_val:.2f} USDC** |\n"
-        f"| **Total Portfolio Value** | **~${total_usd:.2f} USDC** |\n"
-        f"| **Top 3 Wing Leaders** | {top_str} |\n"
-        f"| **Execution Mode** | `{MODE}` |\n\n"
-        f"> *Updated automatically via GitHub Actions, Circle Mainnet API & DexScreener Market Engine.*\n"
-    )
-    with open("STATUS.md", "w", encoding="utf-8") as f:
-        f.write(status_md)
-
-    tg_msg = (
-        f"AMRITA SWARM INTELLIGENCE REPORT\n"
-        f"Time: {now_utc}\n"
-        f"Active Nodes: {len(all_mints)} tokens ({body_count} Core / {wings_count} Wings)\n"
-        f"Gas Reserve: {sol_bal:.4f} SOL (~${sol_bal * sol_price:.2f})\n"
-        f"Total Portfolio: ~${total_usd:.2f}\n"
-        f"Top Wings: {top_str}\n"
-        f"STATUS_md updated in GitHub!"
-    )
-    if rebalance_logs:
-        tg_msg += "\n\nRebalance:\n" + "\n".join(rebalance_logs)
-
-    print(tg_msg)
-    send_tg(tg_msg)
-
-main()
+    creator_holdings = get_holdings(CREATOR_WALLET)
+    for m, info in creator_holdings.items():
+        if m in CORE_MINTS:
+            if m in body_holdings:
+                body_holdings[m]["ui"] += info["ui"]
+                body_holdings[m]["raw"] += info["raw"]
