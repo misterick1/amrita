@@ -9,7 +9,7 @@ TG_TOKEN = os.getenv("TG_TOKEN", "").strip()
 TG_CHAT = os.getenv("TG_CHAT_ID", "").strip()
 MODE = os.getenv("MODE", "REPORT_ONLY").strip() or "REPORT_ONLY"
 
-AGENT_ADDR = "Hsp3PxzntoPnxCGS8S5RNYgndjG5LrL8nzaCCyaQzg5a"
+AGENT_ADDR = "Hsp3PxzntoPnxCG585RNVgndjG5LrL3nzaCCyaQzg5a"
 BODY_WALLET = "AcZKrWou4kQbLJqDLZpziukv6KupSiSQhyxbixt1ccFt"
 GAS_WALLET = "E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN"
 SOL_MINT = "So11111111111111111111111111111111111111112"
