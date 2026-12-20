@@ -276,7 +276,7 @@ def main():
         f"Gas Reserve: {sol_bal:.4f} SOL (~${sol_bal * sol_price:.2f})\n"
         f"Total Portfolio: ~${total_usd:.2f}\n"
         f"Top Wings: {top_str}\n"
-        f"STATUS.md updated in GitHub!"
+        f"STATUS_md updated in GitHub!"
     )
     if rebalance_logs:
         tg_msg += "\n\nRebalance:\n" + "\n".join(rebalance_logs)
