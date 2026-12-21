@@ -40,12 +40,14 @@ jobs:
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           MODE: ${{ github.event.inputs.mode }}
-        run: python swarm_intelligence.py
+        run: |
+          python swarm_intelligence.py
+          python biosphere_cycle.py
 
       - name: Auto-commit live STATUS.md to repository
         run: |
           git config user.name "AMRITA Swarm Agent"
           git config user.email "agent@amrita-mir.io"
-          git add STATUS.md
-          git diff --staged --quiet || git commit -m "chore(telemetry): update live Mainnet STATUS.md"
+          git add STATUS.md README.md EVOLUTION_LOG.md SELF_MEMORY.json
+          git diff --staged --quiet || git commit -m "chore(telemetry): update live Mainnet STATUS.md & Biosphere memory"
           git push
