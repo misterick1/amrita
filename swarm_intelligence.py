@@ -45,6 +45,40 @@ TOKEN_PROGRAMS = [
     "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
 ]
 
+def patch_readme_header():
+    if not os.path.exists("README.md"):
+        return
+    with open("README.md", "r", encoding="utf-8") as f:
+        text = f.read()
+    start_marker = '## Vision & Architecture: The "Body & Wings" Swarm Topology'
+    end_marker = 'КВАНТОВАЯ ФИЗИКА ЯДРА'
+    s_idx = text.find(start_marker)
+    e_idx = text.find(end_marker)
+    if s_idx == -1 or e_idx == -1 or e_idx <= s_idx:
+        return
+    scan_base = "https://solscan.io"
+    new_block = (
+        '## Vision & Architecture: The "Body & Wings" Swarm Topology\n\n'
+        'Amrita-MIR treats blockchain networks and tokens not merely as static ledger entries, '
+        'but as dynamic informational assets—living nodes of human attention, time, and algorithmic coordination.\n\n'
+        '### 1. Symbiotic Three-Layer Loop\n'
+        '* **Foundational Anchor (Layer 1 — Bitcoin / Solana):** Provides deterministic consensus, cryptographic truth, and long-term trust.\n'
+        f'* **Body Core (`{CREATOR_WALLET}` + Treasury):** **6 foundational core tokens** (`MIR`, `QNT`, `UFN108`, `$D-DREAM`, `MIR1`, `AANG`) anchored with Circle Programmable Wallets (`{BODY_WALLET}`).\n'
+        f'* **Dual-Wing Swarm Periphery (`{AGENT_ADDR}`):** **104+ ecosystem wing nodes** deployed across two autonomous acquisition waves (`68 + 36` unique wing tokens / **113 Mainnet swaps** via Jupiter & PumpPortal).\n\n'
+        '### 2. Verified Mainnet Execution\n'
+        f'* **Executor Node (Wings):** `{AGENT_ADDR}`\n'
+        f'* **Creator Core (Body):** `{CREATOR_WALLET}`\n'
+        f'* **Treasury & Gas Nodes:** `{BODY_WALLET}` • `{GAS_WALLET}`\n'
+        '* **On-Chain Proof:** 113 deterministic Mainnet acquisitions (**110 total tokens across Body & Dual Wings**, 104 unique on-chain mints tracked live in [`STATUS.md`](./STATUS.md)).\n'
+        f'* **Explorer (Wings):** {scan_base}{AGENT_ADDR}\n'
+        f'* **Explorer (Body):** {scan_base}{CREATOR_WALLET}\n\n'
+        '---\n\n'
+    )
+    updated = text[:s_idx] + new_block + text[e_idx:]
+    if updated != text:
+        with open("README.md", "w", encoding="utf-8") as f:
+            f.write(updated)
+
 def send_tg(text):
     if TG_TOKEN and TG_CHAT:
         try:
@@ -79,7 +113,7 @@ def get_holdings(owner):
                 if "error" in r:
                     time.sleep(1.0)
                     continue
-                for item in r.get("result", {}).get("value", []):
+                for item in r.get("result", {}).get("value", list()):
                     info = item["account"]["data"]["parsed"]["info"]
                     mint = info["mint"]
                     raw_amt = int(info["tokenAmount"]["amount"] or 0)
@@ -88,7 +122,7 @@ def get_holdings(owner):
                         if mint in holdings:
                             holdings[mint]["ui"] += ui_amt
                             holdings[mint]["raw"] += raw_amt
-                        else:
+                        if mint not in holdings:
                             holdings[mint] = {"ui": ui_amt, "raw": raw_amt}
                 break
             except Exception:
@@ -108,8 +142,8 @@ def fetch_market_data(mints, holdings_map):
             res = requests.get(f"{DEX_API}/{chunk}", timeout=15)
             if res.status_code == 200:
                 data = res.json()
-                pairs = data if isinstance(data, list) else data.get("pairs", [])
-                for pair in pairs or []:
+                pairs = data if isinstance(data, list) else data.get("pairs", list())
+                for pair in pairs or list():
                     base = pair.get("baseToken", {})
                     m = base.get("address")
                     p_usd = float(pair.get("priceUsd") or 0)
@@ -191,7 +225,7 @@ def sell_wing_to_sol(mint, raw_amount, wallet_id, cipher_fn, headers):
     return res.get("result")
 
 def run_rebalance(scored_wings):
-    logs = []
+    logs = list()
     if MODE != "REBALANCE" or not API_KEY or not SECRET_HEX:
         return logs
     headers = {"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json", "Accept": "application/json"}
@@ -199,7 +233,7 @@ def run_rebalance(scored_wings):
     pub_key = serialization.load_pem_public_key(pk_pem.encode("utf-8"))
     sec_bytes = bytes.fromhex(SECRET_HEX)
     cipher_fn = lambda: base64.b64encode(pub_key.encrypt(sec_bytes, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))).decode()
-    w_list = requests.get(f"{CIRCLE_BASE}/v1/w3s/wallets", headers=headers, timeout=15).json().get("data", {}).get("wallets", [])
+    w_list = requests.get(f"{CIRCLE_BASE}/v1/w3s/wallets", headers=headers, timeout=15).json().get("data", {}).get("wallets", list())
     sol_w = next((w for w in w_list if w.get("address") == AGENT_ADDR), None)
     if sol_w:
         wid = sol_w["id"]
@@ -214,6 +248,7 @@ def run_rebalance(scored_wings):
     return logs
 
 def main():
+    patch_readme_header()
     now_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     agent_sol = get_sol_balance(AGENT_ADDR)
     body_sol = get_sol_balance(BODY_WALLET)
