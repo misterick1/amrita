@@ -1,6 +1,6 @@
 # AMRITA-MIR — Live Mainnet Swarm Telemetry
 
-**Last Autonomous Sync:** **2026-12-21 19:38 UTC**
+**Last Autonomous Sync:** **2026-12-22 01:56 UTC**
 
 | Metric | Live Mainnet Value |
 | :--- | :--- |
@@ -9,11 +9,11 @@
 | **Creator Core (Body)** | `Bh1yWaDwmkfwz3puLwjqdDESo6Gb9DpxVnW835Qxe7fr` |
 | **Gas & Ops Node** | `E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN` |
 | **Active Token Nodes** | **103** (8 Body Core • 95 Wings) |
-| **SOL Gas Reserve** | `0.5013 SOL` (~$28.64) |
-| **Body Core Value** | **~$4.41 USDC** |
-| **Wings Swarm Value** | **~$0.00 USDC** |
-| **Total Portfolio Value** | **~$33.05 USDC** |
-| **Top 3 Wing Leaders** | #1 pQsYK..pump (~$0.00) | #2 HgZo4..pump (~$0.00) | #3 Hfhtp..pump (~$0.00) |
+| **SOL Gas Reserve** | `0.5013 SOL` (~$28.87) |
+| **Body Core Value** | **~$4.42 USDC** |
+| **Wings Swarm Value** | **~$0.57 USDC** |
+| **Total Portfolio Value** | **~$33.86 USDC** |
+| **Top 3 Wing Leaders** | #1 Ab1sT..pump (~$0.57) | #2 pQsYK..pump (~$0.00) | #3 HgZo4..pump (~$0.00) |
 | **Execution Mode** | `REPORT_ONLY` |
 
 > *Updated automatically via GitHub Actions, Circle Mainnet API & DexScreener Market Engine.*
