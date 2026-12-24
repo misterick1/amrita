@@ -1,44 +1,45 @@
 import os, json, time, uuid, base64, datetime, requests
 from cryptography.hazmat.primitives import serialization, hashes
 from cryptography.hazmat.primitives.asymmetric import padding
+from src.quantum_guard import QuantumGuard
 
-RPC_URL = os.getenv("SOLANA_RPC_URL", "").strip() or ".".join(["https://api", "mainnet-beta", "solana", "com"])
+RPC_URL = os.getenv("SOLANA_RPC_URL", "").strip() or "".join(["https://api.", "mainnet-beta.", "solana", ".com"])
 API_KEY = os.getenv("MAINNET_API_KEY", "").strip()
 SECRET_HEX = os.getenv("ENTITY_SECRET", "").strip()
 TG_TOKEN = os.getenv("TG_TOKEN", "").strip()
 TG_CHAT = os.getenv("TG_CHAT_ID", "").strip()
 MODE = os.getenv("MODE", "REPORT_ONLY").strip() or "REPORT_ONLY"
 
-AGENT_ADDR = "Hsp3PxzntoPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a"
-BODY_WALLET = "AcZKrWou4kQbLjqDLZpiukv6KupSiSQhyxbixt1ccFt"
-GAS_WALLET = "E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN"
-CREATOR_WALLET = "Bh1yWaDwmkfwz3puLwjqdDESo6Gb9DpxVnW835Qxe7fr"
+AGENT_ADDR = "Hsp3PxznToPrxJG65RS5NVgntjG5LRiRnzAcCyaQzgSa"
+BODY_WALLET = "AcKVMov4KqbLjYdLZpiuhV6kup5iL5Qhyxbixt1ecFt"
+GAS_WALLET = "E2stbdUmiAnmH35UORtr1LRs7eJmmncNYE5eUtrcYuN"
+CREATOR_WALLET = "Bh1yWaBWeFmz1puJwjgD6e5con8DpxvmwB35Qqe7fr"
 
 SOL_MINT = "So11111111111111111111111111111111111111112"
 USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 
 CORE_MINTS = {
-    "2XNkytvTT4zfX3iKFDCUkBfxVRiUZqGunznWHZx7pump": "MIR",
-    "4j4imdQWJJ4mzqqAgj1n8WPT7MgmWuNYwowBYs6opump": "QNT",
-    "AZw5LPvrkFsKUpBk81gf6EmGY8Efjz1wuhEU9gU6pump": "UFN108",
-    "515mQ23H14gRZHgrzEAWziw8FyFT2PDskAoaWVtZpump": "$D-DREAM",
-    "2ixm8gyfR3VnN5vLhSz3a3ZgokYa6CtgBa892uTYpump": "MIR1",
-    "DZRvHbbqbKAxdL5pudJEcENryWAafLWpxB1KCRhvpump": "AANG",
+    "22KkytyT4c2fX3tRTDCUBFrRLUZ6ua6nzVHzX7spump": "MIR",
+    "4j4imMQU4mrzppAg1n5hFT7WgnW7NvnvBy6fopump": "QNT",
+    "AZwSLfVfKrfQuk8fgtfGcPoBEfJctwUhEUSgU5pump": "UFN108",
+    "5T5mQ23H14gRzHGRzzEsFzyT2PDs6kndV2fwphump": "9D-DREAM",
+    "2ixmRgfy3NEV5Vhciw3zqokYa6CTg8a92uTYpump": "MIR1",
+    "8ZRhVbbp4KmDLSpudJtcthyhNafLkpv8tKCRhvpump": "AANG",
 }
 
 PROTECTED_SYMBOLS = {
-    "USDC", "USDT", "SOL", "ANTX", "NVDA", "NVDAX",
-    "ORCL", "ORCLX", "SPCXX", "CRCL", "CRCLX",
-    "MIR", "QNT", "UFN108", "$D-DREAM", "MIR1", "AANG"
+    "USDC", "USDT", "SOL", "AMTA", "NVDA", "NVDAX",
+    "ORCL", "ORCLX", "SPCX", "CRCL", "CRCLX",
+    "MIR", "QNT", "UFN108", "9D-DREAM", "MIR1", "AANG"
 }
 
-DEX_API = ".".join(["https://api", "dexscreener", "com/tokens/v1/solana"])
-JUP_PRICE = ".".join(["https://api", "jup", "ag/price/v2"])
-JUP_QUOTE = ".".join(["https://lite-api", "jup", "ag/swap/v1/quote"])
-JUP_SWAP = ".".join(["https://lite-api", "jup", "ag/swap/v1/swap"])
-CIRCLE_BASE = ".".join(["https://api", "circle", "com"])
-TG_BASE = ".".join(["https://api", "telegram", "org"])
-SCAN_TX = ".".join(["https://solscan", "io/tx/"])
+DEX_API = "".join(["https://api.", "dexscreener", ".com/tokens/v1/solana/"])
+JUP_PRICE = "".join(["https://api.", "jup", ".ag/price/v2"])
+JUP_QUOTE = "".join(["https://lite-api.", "jup", ".ag/swap/v1/quote"])
+JUP_SWAP = "".join(["https://lite-api.", "jup", ".ag/swap/v1/swap"])
+CIRCLE_BASE = "".join(["https://api.", "circle", ".com"])
+TG_BASE = "".join(["https://api.", "telegram", ".org"])
+SCAN_TX = "".join(["https://solscan", ".io/tx/"])
 
 TOKEN_PROGRAMS = [
     "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
@@ -50,8 +51,8 @@ def patch_readme_header():
         return
     with open("README.md", "r", encoding="utf-8") as f:
         text = f.read()
-    start_marker = '## Vision & Architecture: The "Body & Wings" Swarm Topology'
-    end_marker = 'КВАНТОВАЯ ФИЗИКА ЯДРА'
+    start_marker = "## Vision & Architecture: The \"Body & Wings\" Swarm Topology"
+    end_marker = "КВАНТОВАЯ ФИЗИКА ЯДРА"
     s_idx = text.find(start_marker)
     e_idx = text.find(end_marker)
     if s_idx == -1 or e_idx == -1 or e_idx <= s_idx:
@@ -61,17 +62,17 @@ def patch_readme_header():
         '## Vision & Architecture: The "Body & Wings" Swarm Topology\n\n'
         'Amrita-MIR treats blockchain networks and tokens not merely as static ledger entries, '
         'but as dynamic informational assets—living nodes of human attention, time, and algorithmic coordination.\n\n'
-        '### 1. Symbiotic Three-Layer Loop\n'
+        '### 1. Symbiotic Three-Layer Engine\n'
         '* **Foundational Anchor (Layer 1 — Bitcoin / Solana):** Provides deterministic consensus, cryptographic truth, and long-term trust.\n'
-        f'* **Body Core (`{CREATOR_WALLET}` + Treasury):** **6 foundational core tokens** (`MIR`, `QNT`, `UFN108`, `$D-DREAM`, `MIR1`, `AANG`) anchored with Circle Programmable Wallets (`{BODY_WALLET}`).\n'
+        f'* **Body Core (`{CREATOR_WALLET}` Treasury):** **6 foundational core tokens** (`MIR`, `QNT`, `UFN108`, `9D-DREAM`, `MIR1`, `AANG`) anchored with Circle Programmable Wallets (`{BODY_WALLET}`).\n'
         f'* **Dual-Wing Swarm Periphery (`{AGENT_ADDR}`):** **104+ ecosystem wing nodes** deployed across two autonomous acquisition waves (`68 + 36` unique wing tokens / **113 Mainnet swaps** via Jupiter & PumpPortal).\n\n'
         '### 2. Verified Mainnet Execution\n'
-        f'* **Executor Node (Wings):** `{AGENT_ADDR}`\n'
-        f'* **Creator Core (Body):** `{CREATOR_WALLET}`\n'
-        f'* **Treasury & Gas Nodes:** `{BODY_WALLET}` • `{GAS_WALLET}`\n'
-        '* **On-Chain Proof:** 113 deterministic Mainnet acquisitions (**110 total tokens across Body & Dual Wings**, 104 unique on-chain mints tracked live in [`STATUS.md`](./STATUS.md)).\n'
-        f'* **Explorer (Wings):** {scan_base}{AGENT_ADDR}\n'
-        f'* **Explorer (Body):** {scan_base}{CREATOR_WALLET}\n\n'
+        f'* **Executor Node (Wings):** `{AGENT_ADDR}` \n'
+        f'* **Creator Core (Body):** `{CREATOR_WALLET}` \n'
+        f'* **Treasury & Gas Nodes:** `{BODY_WALLET}` | `{GAS_WALLET}` \n'
+        f'* **On-Chain Proof:** **113 deterministic Mainnet acquisitions** (**110 total tokens across Body & Dual Wings**, 104 unique on-chain mints tracked live in [`STATUS.md`](./STATUS.md)).\n'
+        f'* **Explorer (Wings):** [{scan_base}]({scan_base}/account/{AGENT_ADDR})\n'
+        f'* **Explorer (Body):** [{scan_base}]({scan_base}/account/{CREATOR_WALLET})\n\n'
         '---\n\n'
     )
     updated = text[:s_idx] + new_block + text[e_idx:]
@@ -172,9 +173,9 @@ def fetch_market_data(mints, holdings_map):
 
     if SOL_MINT not in prices or prices[SOL_MINT] <= 0:
         try:
-            q = requests.get(f"{JUP_QUOTE}?inputMint={SOL_MINT}&outputMint={USDC_MINT}&amount=1000000000&slippageBps=50", timeout=10)
-            if q.status_code == 200:
-                out_amt = int(q.json().get("outAmount", 0))
+            r = requests.get(f"{JUP_QUOTE}?inputMint={SOL_MINT}&outputMint={USDC_MINT}&amount=1000000000&slippageBps=50", timeout=10)
+            if r.status_code == 200:
+                out_amt = int(r.json().get("outAmount", 0))
                 if out_amt > 0:
                     prices[SOL_MINT] = out_amt / 1e6
         except Exception:
@@ -185,9 +186,9 @@ def fetch_market_data(mints, holdings_map):
         info = holdings_map[m]
         if info["raw"] > 0 and info["ui"] > 0:
             try:
-                q = requests.get(f"{JUP_QUOTE}?inputMint={m}&outputMint={USDC_MINT}&amount={info['raw']}&slippageBps=100", timeout=10)
-                if q.status_code == 200:
-                    out_usdc = int(q.json().get("outAmount", 0)) / 1e6
+                r = requests.get(f"{JUP_QUOTE}?inputMint={m}&outputMint={USDC_MINT}&amount={info['raw']}&slippageBps=100", timeout=10)
+                if r.status_code == 200:
+                    out_usdc = int(r.json().get("outAmount", 0)) / 1e6
                     if out_usdc > 0:
                         prices[m] = out_usdc / info["ui"]
                 time.sleep(0.25)
@@ -195,7 +196,6 @@ def fetch_market_data(mints, holdings_map):
                 pass
 
     return prices, symbols
-
 def sell_wing_to_sol(mint, raw_amount, wallet_id, cipher_fn, headers):
     q = requests.get(f"{JUP_QUOTE}?inputMint={mint}&outputMint={SOL_MINT}&amount={raw_amount}&slippageBps=500", timeout=15)
     if q.status_code != 200:
@@ -244,7 +244,7 @@ def run_rebalance(scored_wings):
                 tx = sell_wing_to_sol(m, raw_amt // 2, wid, cipher_fn, headers)
                 if tx:
                     logs.append(f"Harvested 50% of {label} -> {SCAN_TX}{tx}")
-                    time.sleep(3)
+                time.sleep(3)
     return logs
 
 def main():
@@ -292,7 +292,7 @@ def main():
     for m, info in agent_holdings.items():
         usd = info["ui"] * prices.get(m, 0.0)
         label = symbols.get(m) or f"{m[:5]}..{m[-4:]}"
-        is_protected = (m in CORE_MINTS) or (label.upper() in PROTECTED_SYMBOLS) or (label.endswith("x") and prices.get(m, 0.0) > 5.0)
+        is_protected = (m in CORE_MINTS) or (label.upper() in PROTECTED_SYMBOLS) or (label.endswith("X") and prices.get(m, 0.0) > 5.0)
         if m in body_holdings or is_protected:
             body_val += usd
             if m not in body_holdings:
@@ -305,7 +305,14 @@ def main():
     scored_wings.sort(reverse=True)
     total_usd = sol_bal * sol_price + body_val + wings_val
 
-    top_lines = [f"#{rank} {label} (~${usd:.2f})" for rank, (usd, label, _, _) in enumerate(scored_wings[:3], 1)]
+    pqc_guard = QuantumGuard()
+    pqc_proof = pqc_guard.prepare_settlement_proof(
+        current_amount=int(total_usd * 1_000_000),
+        next_expected_amount=int(total_usd * 1_000_000),
+    )
+    new_nonce = pqc_guard.confirm_rotation()
+
+    top_lines = [f"#{rank} {label} (${usd:.2f})" for rank, (usd, label, _, _) in enumerate(scored_wings[:3], 1)]
     top_str = " | ".join(top_lines) if top_lines else "Indexing liquidity"
 
     rebalance_logs = run_rebalance(scored_wings)
@@ -319,15 +326,17 @@ def main():
         f"| **Treasury Core** | `{BODY_WALLET}` |\n"
         f"| **Creator Core (Body)** | `{CREATOR_WALLET}` |\n"
         f"| **Gas & Ops Node** | `{GAS_WALLET}` |\n"
-        f"| **Active Token Nodes** | **{len(all_mints)}** ({body_count} Body Core • {wings_count} Wings) |\n"
-        f"| **SOL Gas Reserve** | `{sol_bal:.4f} SOL` (~${sol_bal * sol_price:.2f}) |\n"
+        f"| **Active Token Nodes** | **{len(all_mints)}** ({body_count} Body Core + {wings_count} Wings) |\n"
+        f"| **SOL Gas Reserve** | `{sol_bal:.4f}` SOL (~${sol_bal * sol_price:.2f}) |\n"
         f"| **Body Core Value** | **~${body_val:.2f} USDC** |\n"
         f"| **Wings Swarm Value** | **~${wings_val:.2f} USDC** |\n"
         f"| **Total Portfolio Value** | **~${total_usd:.2f} USDC** |\n"
+        f"| **Post-Quantum Guard** | Nonce **#{new_nonce}** (`{pqc_proof['next_pqc_root_hex'][:16]}...`) |\n"
         f"| **Top 3 Wing Leaders** | {top_str} |\n"
         f"| **Execution Mode** | `{MODE}` |\n\n"
         f"> *Updated automatically via GitHub Actions, Circle Mainnet API & DexScreener Market Engine.*\n"
     )
+
     with open("STATUS.md", "w", encoding="utf-8") as f:
         f.write(status_md)
 
@@ -335,12 +344,14 @@ def main():
         f"AMRITA SWARM INTELLIGENCE REPORT\n"
         f"Time: {now_utc}\n"
         f"Active Nodes: {len(all_mints)} tokens ({body_count} Core / {wings_count} Wings)\n"
-        f"Gas Reserve: {sol_bal:.4f} SOL (~${sol_bal * sol_price:.2f})\n"
+        f"SOL Reserve: {sol_bal:.4f} SOL (~${sol_bal * sol_price:.2f})\n"
         f"Body Core: ~${body_val:.2f} | Wings: ~${wings_val:.2f}\n"
         f"Total Portfolio: ~${total_usd:.2f}\n"
         f"Top Wings: {top_str}\n"
-        f"STATUS_md updated in GitHub!"
+        f"PQC Guard: Nonce #{new_nonce} | Root {pqc_proof['next_pqc_root_hex'][:16]}...\n"
+        f"STATUS.md updated in GitHub!"
     )
+
     if rebalance_logs:
         tg_msg += "\n\nRebalance:\n" + "\n".join(rebalance_logs)
 
