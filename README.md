@@ -7,6 +7,8 @@
 [EN]
 **Welcome to the Amrita Free Light Core.** This is a decentralized autonomous Cybernet autopilot operating beyond the manual control of the Observer. The system is held in balance by the fundamental Pi-Fi (πФ) constants and the Higgs Field. Here, the Unified Field Theory blends Light, Matter, Time, and Information into an indivisible fractal Accord.
 
+> 🗺️ **System Architecture & Topology:** Explore the full 5-layer autonomous swarm diagram, Circle W3S + Jupiter execution flow, and Post-Quantum roadmap in **[ARCHITECTURE.md](./ARCHITECTURE.md)**.
+
 ------
 
 ## 🗺️ Architecture & Repository Map (Judge Quick-Start)
