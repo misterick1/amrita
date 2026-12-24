@@ -4,7 +4,8 @@ use anchor_spl::token::{self, Token, TokenAccount, Transfer};
 pub mod solana_qnt_token;
 use solana_qnt_token::*;
 
-declare_id!("Amrita108AtmanQuantumMintsKey1111111111111");
+declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS");
+
 
 #[program]
 pub mod amrita_soliton_core {
