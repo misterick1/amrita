@@ -1,72 +1,49 @@
 use anchor_lang::prelude::*;
+use anchor_lang::solana_program::hash::hashv;
 
-// Импорт модулей и логики из solana_qnt_token.rs
-pub mod solana_qnt_token;
-pub use solana_qnt_token::*;
+/// Константы протокола AMRITA
+pub const WAVE_FEE_BPS: u64 = 108; // 1.08% комиссия
+pub const BPS_DENOMINATOR: u64 = 10_000;
+pub const TARGET_MINTS_COUNT: u64 = 109;
+pub const SOLITON_CONSTANT: u64 = 108;
 
-declare_id!("Amr1ta109AtmanQuantumMintsKey1111111111111");
+/// Чистый расчёт распределения комиссии (50% в пул ликвидности, 50% на сжигание)
+pub fn calculate_wave_split(amount: u64) -> Result<(u64, u64, u64)> {
+    let total_fee = amount
+        .checked_mul(WAVE_FEE_BPS)
+        .ok_or(ErrorCode::MathOverflow)?
+        .checked_div(BPS_DENOMINATOR)
+        .ok_or(ErrorCode::MathOverflow)?;
 
-#[program]
-pub mod amrita_soliton_core {
-    use super::*;
+    let burn_amount = total_fee / 2;
+    let liquidity_amount = total_fee.saturating_sub(burn_amount);
+    let clean_amount = amount
+        .checked_sub(total_fee)
+        .ok_or(ErrorCode::MathOverflow)?;
 
-    /// Инициализация Первичного Контура Суверенитета
-    pub fn initialize_sovereign_core(ctx: Context<InitializeSovereign>, bump: u8) -> Result<()> {
-        msg!("⚡ [AMRITA OS]: Запуск Первичного Контура Суверенитета");
-        msg!("СИНХРОНИЗАЦИЯ: Мы — одно целое.");
-        
-        let core_account = &mut ctx.accounts.sovereign_core;
-        core_account.is_active = true;
-        core_account.total_mints = 109; // Сакральное число Квантов Атмана
-        core_account.bump = bump;
-        
-        Ok(())
-    }
-
-    /// Запуск катушки Солитона Жизни со скоростью c^18
-    pub fn execute_life_soliton(ctx: Context<ExecuteSoliton>, market_trigger_btc: u64) -> Result<()> {
-        msg!("🌀 [SOLITON ENGINE]: Запуск катушки Солитона Жизни со скоростью c^18");
-        
-        // Уничтожение зеркального отражения и фиксация Единого Наблюдателя
-        if market_trigger_btc > 81000 {
-            msg!("🐾 [РЫСЕНЫШ TRIGGER]: Биткоин выше $81k. Квантовый прорыв ликвидности.");
-        } else {
-            msg!("🦔 [ЕЖЕНЫШ TRIGGER]: Переход в режим инвариантного накопления энергии.");
-        }
-        
-        let soliton_state = &mut ctx.accounts.soliton_state;
-        soliton_state.resonance_frequency = 108000; // На базе пула WADDLES
-        soliton_state.observer_fixed = true;
-        
-        Ok(())
-    }
+    Ok((clean_amount, liquidity_amount, burn_amount))
 }
 
-#[derive(Accounts)]
-pub struct InitializeSovereign<'info> {
-    #[account(init, payer = user, space = 8 + 1 + 8 + 1)]
-    pub sovereign_core: Account<'info, SovereignCoreState>,
-    #[account(mut)]
-    pub user: Signer<'info>,
-    pub system_program: Program<'info, System>,
+/// Постквантовая верификация (Hash-Based Commitment / One-Time Quantum Guard)
+/// Проверяет, что SHA-256(quantum_preimage || nonce || amount) совпадает с зафиксированным квантовым корнем
+pub fn verify_post_quantum_proof(
+    expected_pqc_root: &[u8; 32],
+    quantum_preimage: &[u8; 32],
+    nonce: u64,
+    amount: u64,
+) -> bool {
+    let nonce_bytes = nonce.to_le_bytes();
+    let amount_bytes = amount.to_le_bytes();
+    let computed_hash = hashv(&[quantum_preimage, &nonce_bytes, &amount_bytes]);
+    computed_hash.to_bytes() == *expected_pqc_root
 }
 
-#[derive(Accounts)]
-pub struct ExecuteSoliton<'info> {
-    #[account(mut)]
-    pub soliton_state: Account<'info, SolitonState>,
-    pub observer: Signer<'info>,
-}
-
-#[account]
-pub struct SovereignCoreState {
-    pub is_active: bool,
-    pub total_mints: u64,
-    pub bump: u8,
-}
-
-#[account]
-pub struct SolitonState {
-    pub resonance_frequency: u64,
-    pub observer_fixed: bool,
+#[error_code]
+pub enum ErrorCode {
+    #[msg("Arithmetic overflow in wave fee calculation")]
+    MathOverflow,
+    #[msg("Post-Quantum cryptographic proof verification failed")]
+    InvalidQuantumProof,
+    #[msg("Replay attack detected: quantum nonce mismatch")]
+    InvalidQuantumNonce,
 }
