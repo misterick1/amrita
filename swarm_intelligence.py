@@ -10,9 +10,9 @@ TG_TOKEN = os.getenv("TG_TOKEN", "").strip()
 TG_CHAT = os.getenv("TG_CHAT_ID", "").strip()
 MODE = os.getenv("MODE", "REPORT_ONLY").strip() or "REPORT_ONLY"
 
-AGENT_ADDR = "Hsp3PxznToPrxJG65RS5NVgntjG5LRiRnzAcCyaQzgSa"
-BODY_WALLET = "AcKVMov4KqbLjYdLZpiuhV6kup5iL5Qhyxbixt1ecFt"
-GAS_WALLET = "E2stbdUmiAnmH35UORtr1LRs7eJmmncNYE5eUtrcYuN"
+AGENT_ADDR = "Hsp3PxzntoPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a"
+BODY_WALLET = "AcZKrWou4kQbLJqDLZpziukv6KupSiSQhyxbixt1ccFt"
+GAS_WALLET = "E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN"
 CREATOR_WALLET = "Bh1yWaBWeFmz1puJwjgD6e5con8DpxvmwB35Qqe7fr"
 
 SOL_MINT = "So11111111111111111111111111111111111111112"
@@ -349,7 +349,7 @@ def main():
         f"Total Portfolio: ~${total_usd:.2f}\n"
         f"Top Wings: {top_str}\n"
         f"PQC Guard: Nonce #{new_nonce} | Root {pqc_proof['next_pqc_root_hex'][:16]}...\n"
-        f"STATUS.md updated in GitHub!"
+        f"STATUS_md updated in GitHub!"
     )
 
     if rebalance_logs:
