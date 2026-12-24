@@ -31,3 +31,6 @@ __pycache__/
 *.pyo
 .pypy/
 .pytest_cache/
+
+# Постквантовое состояние ключей PQC (КРИТИЧЕСКИ ВАЖНО)
+mirrors/pqc_vault_state.json
