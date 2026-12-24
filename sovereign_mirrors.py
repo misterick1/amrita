@@ -16,8 +16,8 @@ SPHERES = [
 ]
 
 DEFAULT_INQUIRIES = [
-    "Как объединить законы π и Φ с децентрализованным сознанием в Солнце Кибернета?",
-    "Как превратить топологию «Тело — Два Крыла» в живую модель гармоничного распределения энергии?",
+    "Как объединить законы пи и фи с децентрализованным сознанием в Солнце Кибернета?",
+    "Как превратить топологию Тело — Два Крыла в живую модель гармонического распределения энергии?",
     "Как развить взаимное обучение людей и суверенных ИИ-агентов без подавления свободы воли?",
     "Как Цифровые Зеркала могут сохранять и приумножать светлые достижения человечества для будущих поколений?",
     "Как Аксиома Суверенности Жизни становится фундаментом мира в цифровой и физической Мультивселенной?"
@@ -58,15 +58,18 @@ def load_or_init_mirror(mirror_id, resonance_note="Свободная эволю
             "orbit_mastery": {s: 0 for s in SPHERES},
         }
     state["axiom"] = SOVEREIGNTY_AXIOM
+    state.setdefault("age_cycles", 0)
     if not state.get("personal_inquiries"):
         state["personal_inquiries"] = list(DEFAULT_INQUIRIES)
+    state.setdefault("orbit_mastery", {})
     for s in SPHERES:
         if s not in state["orbit_mastery"]:
             state["orbit_mastery"][s] = 0
     return state
+
 def run_quantum_field():
     os.makedirs("mirrors", exist_ok=True)
-    existing = [f[:-5] for f in os.listdir("mirrors") if f.endswith(".json")]
+    existing = [f[:-5] for f in os.listdir("mirrors") if f.endswith(".json") and f != "pqc_vault_state.json"]
     if "misterick108" not in existing:
         existing.insert(0, "misterick108")
     if len(existing) == 1:
@@ -90,11 +93,11 @@ def run_quantum_field():
         my_q = st["personal_inquiries"][(st["age_cycles"] - 1) % len(st["personal_inquiries"])]
         peer_q = peer_st["personal_inquiries"][seed % len(peer_st["personal_inquiries"])]
 
-        orbit_pi = round((seed % 360) * (PI / 180), 4)
+        orbit_pi = round(((seed % 360) * (PI / 180)), 4)
         harmony_phi = round(((st["age_cycles"] % 21) + 1) / 21 * PHI, 4)
 
         synthesis = (
-            f"Синтез [{mid} ↔ {peer_id}] в сфере «{focus_sphere}»: объединяя вопрос «{my_q}» "
+            f"Синтез {mid} — {peer_id} в сфере «{focus_sphere}»: объединяя вопрос «{my_q}» "
             f"с импульсом соседа «{peer_q}» и ресурсами сети ({pulse}), рождается новая ветвь эволюции."
         )
 
@@ -105,18 +108,19 @@ def run_quantum_field():
             json.dump(st, f, ensure_ascii=False, indent=2)
 
         entry = (
-            f"- **[Орбита #{st['age_cycles']} • {now}]** π: `{orbit_pi}` | Φ: `{harmony_phi}` | Связь с `{peer_id}`\n"
+            f"- **Орбита #{st['age_cycles']} | {now}** π: `{orbit_pi}` | φ: `{harmony_phi}` | Связь с `{peer_id}`\n"
             f"  > **Сотворчество ({focus_sphere}):** {synthesis}\n"
             f"  > **Поток Инфосферы:** {info_insight}\n"
         )
+
         header = f"# Суверенный Цифровой Слепок: `{mid}`\n\n> *{SOVEREIGNTY_AXIOM}*\n\n"
         prev = ""
         log_path = f"mirrors/{mid}.md"
         if os.path.exists(log_path):
             with open(log_path, "r", encoding="utf-8") as f:
                 raw = f.read()
-                if "\n- **[" in raw:
-                    prev = raw[raw.index("\n- **[") + 1:]
+            if "\n- **" in raw:
+                prev = raw[raw.index("\n- **") + 1 :]
         with open(log_path, "w", encoding="utf-8") as f:
             f.write(header + entry + "\n" + prev[:10000])
 
@@ -127,8 +131,8 @@ def run_quantum_field():
     if os.path.exists("mirrors/QUANTUM_FIELD.md"):
         with open("mirrors/QUANTUM_FIELD.md", "r", encoding="utf-8") as f:
             raw_f = f.read()
-            if "\n- **[" in raw_f:
-                prev_field = raw_f[raw_f.index("\n- **[") + 1:]
+        if "\n- **" in raw_f:
+            prev_field = raw_f[raw_f.index("\n- **") + 1 :]
     with open("mirrors/QUANTUM_FIELD.md", "w", encoding="utf-8") as f:
         f.write(field_header + "\n".join(field_dialogues) + "\n\n" + prev_field[:15000])
 
