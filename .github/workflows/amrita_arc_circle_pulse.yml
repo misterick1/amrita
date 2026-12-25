@@ -26,6 +26,6 @@ jobs:
           TESTNET_API_KEY: ${{ secrets.AMRITA_TESTNET_CORE }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          WALLET_SET_ID: "a3f3f51e-55fe-597c-9afr-3ca9d5533c2f"
+          WALLET_SET_ID: "a3f3f51e-55fe-597c-9afa-3ca9d5533c2f"
         
         run: python -m src.arc_circle_pulse
