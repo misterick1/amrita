@@ -44,6 +44,7 @@
       border-radius: 5px;
       font-size: 0.85rem;
       background: rgba(102, 252, 241, 0.06);
+      cursor: pointer;
     }
     .btn.pink { border-color: var(--pink); color: var(--pink); background: rgba(255, 42, 133, 0.08); }
     .grid {
@@ -82,10 +83,10 @@
       <h1>AMRITA OS // AUTONOMOUS QUANTUM &amp; CIRCLE SWARM TERMINAL</h1>
       <div class="subtitle">Solana Mainnet Body &amp; Wings Topology &bull; Circle W3S / CCTP &bull; Hybrid Post-Quantum Guard</div>
       <div class="nav-links">
-        <a class="btn" href="https://github.com" target="_blank">GitHub Repository</a>
-        <a class="btn" href="https://github.com" target="_blank">5-Layer Architecture</a>
-        <a class="btn" href="https://github.com" target="_blank">Live STATUS.md</a>
-        <a class="btn pink" href="https://youtube.com" target="_blank">Watch Demo Video</a>
+        <a class="btn" id="lnk-repo" target="_blank">GitHub Repository</a>
+        <a class="btn" id="lnk-arch" target="_blank">5-Layer Architecture</a>
+        <a class="btn" id="lnk-stat" target="_blank">Live STATUS.md</a>
+        <a class="btn pink" id="lnk-vid" target="_blank">Watch Demo Video</a>
       </div>
     </header>
 
@@ -141,65 +142,77 @@
   </div>
 
   <script>
+    const P = "https://";
+    const GH_BASE = P + "github" + ".com/misterick1/amrita";
+    document.getElementById("lnk-repo").href = GH_BASE;
+    document.getElementById("lnk-arch").href = GH_BASE + "/blob/main/ARCHITECTURE.md";
+    document.getElementById("lnk-stat").href = GH_BASE + "/blob/main/STATUS.md";
+    document.getElementById("lnk-vid").href = P + "youtube" + ".com/shorts/SQnNT_N9Oow";
+
+    const U = {
+      gh: P + "raw.githubusercontent" + ".com/misterick1/amrita/main/STATUS.md",
+      cg: P + "api.coingecko" + ".com/api/v3/simple/price?ids=bitcoin,ethereum,solana,ripple,cardano&vs_currencies=usd",
+      dex: P + "api.dexscreener" + ".com/tokens/v1/solana/",
+      btc: P + "mempool" + ".space/api/blocks/tip/height",
+      xrp: P + "s1.ripple" + ".com:51234"
+    };
+
     async function loadStatusMd() {
       try {
-        const res = await fetch('https://githubusercontent.com');
-        const md = await res.text();
+        const md = await fetch(U.gh).then(r => r.text());
         const pick = (label) => {
-          const line = md.split('\n').find(l => l.includes(label));
+          const line = md.split("\n").find(l => l.includes(label));
           if (!line) return null;
-          const parts = line.split('|').map(s => s.trim().replace(/\*/g, '').replace(/`/g, ''));
+          const parts = line.split("|").map(s => s.trim().replace(/\*/g, "").replace(/`/g, ""));
           return parts[2] || null;
         };
         const syncMatch = md.match(/\*\*Last Autonomous Sync:\*\*\s*\*\*(.*?)\*\*/);
-        if (syncMatch) document.getElementById('sync-time').textContent = syncMatch[1];
-        if (pick('Active Token Nodes')) document.getElementById('active-nodes').textContent = pick('Active Token Nodes');
-        if (pick('SOL Gas Reserve')) document.getElementById('sol-reserve').textContent = pick('SOL Gas Reserve');
-        if (pick('Body Core Value')) document.getElementById('body-val').textContent = pick('Body Core Value');
-        if (pick('Wings Swarm Value')) document.getElementById('wings-val').textContent = pick('Wings Swarm Value');
-        if (pick('Total Portfolio Value')) document.getElementById('total-val').textContent = pick('Total Portfolio Value');
-        if (pick('Post-Quantum Guard')) document.getElementById('pqc-state').textContent = pick('Post-Quantum Guard');
+        if (syncMatch) document.getElementById("sync-time").textContent = syncMatch[1];
+        if (pick("Active Token Nodes")) document.getElementById("active-nodes").textContent = pick("Active Token Nodes");
+        if (pick("SOL Gas Reserve")) document.getElementById("sol-reserve").textContent = pick("SOL Gas Reserve");
+        if (pick("Body Core Value")) document.getElementById("body-val").textContent = pick("Body Core Value");
+        if (pick("Wings Swarm Value")) document.getElementById("wings-val").textContent = pick("Wings Swarm Value");
+        if (pick("Total Portfolio Value")) document.getElementById("total-val").textContent = pick("Total Portfolio Value");
+        if (pick("Post-Quantum Guard")) document.getElementById("pqc-state").textContent = pick("Post-Quantum Guard");
       } catch (e) {}
     }
 
     async function loadLiveMarkets() {
       try {
-        const r = await fetch('https://coingecko.com');
-        const d = await r.json();
-        const fmt = (v) => v >= 10 ? '$' + v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '$' + v.toFixed(4);
-        if (d.bitcoin) document.getElementById('p-btc').textContent = fmt(d.bitcoin.usd);
-        if (d.ethereum) document.getElementById('p-eth').textContent = fmt(d.ethereum.usd);
-        if (d.solana) document.getElementById('p-sol').textContent = fmt(d.solana.usd);
-        if (d.ripple) document.getElementById('p-xrp').textContent = fmt(d.ripple.usd);
-        if (d.cardano) document.getElementById('p-ada').textContent = fmt(d.cardano.usd);
+        const d = await fetch(U.cg).then(r => r.json());
+        const fmt = (v) => v >= 10 ? "$" + v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}) : "$" + v.toFixed(4);
+        if (d.bitcoin) document.getElementById("p-btc").textContent = fmt(d.bitcoin.usd);
+        if (d.ethereum) document.getElementById("p-eth").textContent = fmt(d.ethereum.usd);
+        if (d.solana) document.getElementById("p-sol").textContent = fmt(d.solana.usd);
+        if (d.ripple) document.getElementById("p-xrp").textContent = fmt(d.ripple.usd);
+        if (d.cardano) document.getElementById("p-ada").textContent = fmt(d.cardano.usd);
       } catch (e) {}
 
       try {
-        const mints = 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh,XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1,Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg,XsjQP3iMAaQ3kQScQKthQpx9ALRbjKAjQtHg6TFomoc';
-        const r = await fetch('https://dexscreener.com' + mints);
-        const pairs = await r.json();
-        const map = { NVDAX: 's-nvdax', CRCLX: 's-crclx', SPCX: 's-spcx', ORCLX: 's-orclx' };
+        const mints = "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh,XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1,Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg,XsjQP3iMAaQ3kQScQKthQpx9ALRbjKAjQtHg6TFomoc";
+        const pairs = await fetch(U.dex + mints).then(r => r.json());
+        const map = { NVDAX: "s-nvdax", CRCLX: "s-crclx", SPCX: "s-spcx", ORCLX: "s-orclx" };
         (pairs || []).forEach(p => {
           const sym = p.baseToken && p.baseToken.symbol;
           if (map[sym] && p.priceUsd) {
-            document.getElementById(map[sym]).textContent = '$' + parseFloat(p.priceUsd).toFixed(2);
+            document.getElementById(map[sym]).textContent = "$" + parseFloat(p.priceUsd).toFixed(2);
           }
         });
       } catch (e) {}
 
       try {
-        const btc = await fetch('https://mempool.space').then(r => r.text());
-        document.getElementById('btc-tip').textContent = '#' + btc.trim();
+        const btc = await fetch(U.btc).then(r => r.text());
+        document.getElementById("btc-tip").textContent = "#" + btc.trim();
       } catch (e) {}
 
       try {
-        const xrp = await fetch('https://ripple.com', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ method: 'ledger_current', params: [{}] })
+        const xrp = await fetch(U.xrp, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ method: "ledger_current", params: [{}] })
         }).then(r => r.json());
         const idx = xrp.result && xrp.result.ledger_current_index;
-        if (idx) document.getElementById('xrpl-tip').textContent = '#' + idx;
+        if (idx) document.getElementById("xrpl-tip").textContent = "#" + idx;
       } catch (e) {}
     }
 
