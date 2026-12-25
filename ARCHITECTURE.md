@@ -87,7 +87,7 @@ Implements deterministic, two-tier liquidity management across Solana Mainnet:
 * **The "Wings" (Dynamic Periphery):** Monitors peripheral SPL positions; when an asset crosses defined valuation thresholds, the engine automatically routes a 50% rebalance swap into `SOL` via **Jupiter Aggregator**.
 * **Institutional Custody & Signing:** All transactions are cryptographically signed via **Circle Programmable Wallets (W3S)** using RSA-OAEP + SHA-256 encrypted `Entity Secret` payloads—eliminating raw private key exposure in runtime scripts.
 
-### Layer 4: Infrastructure & Post-Quantum Settlement Layer (Roadmap)
+## Layer 4: Infrastructure & Post-Quantum Settlement Layer (Roadmap)
 Bridges current high-throughput execution with cross-chain liquidity and quantum-resistant security:
 * **Unified Liquidity Field (`Circle Arc + CCTP`):** Leverages Circle's Cross-Chain Transfer Protocol and Arc settlement architecture to eliminate liquidity fragmentation between Solana, EVM networks, and fiat banking rails.
 * **Post-Quantum Cryptography (`programs/amrita_soliton`):** On-chain Rust program designed to act as a verification gateway for NIST-standardized post-quantum signatures (e.g., **ML-DSA / CRYSTALS-Dilithium** or **SPHINCS+**) alongside classical Ed25519 keys.
@@ -96,6 +96,15 @@ Bridges current high-throughput execution with cross-chain liquidity and quantum
 Provides real-time human and machine observability without manual intervention:
 * **Live Web Dashboard:** Automatically rebuilt and deployed via **GitHub Pages** (`14,500+` deployments).
 * **ChatOps & Alerts:** Dedicated **Telegram** and **Discord (`Ezhenysh`)** bots streaming live Mainnet/Testnet heartbeats, Solscan transaction proofs, and portfolio metrics.
+### Layer 4: Infrastructure & Post-Quantum Settlement Layer (Active Implementation)
+Bridges high-throughput Solana execution with multi-chain liquidity, digital equities, and quantum-resistant security:
+* **Unified Multi-Chain & Digital Equities Field (`src/circle_cctp_bridge.py` & `src/arc_circle_pulse.py`):** Aggregates unified USDC balances across Circle W3S wallets, tracks the 5 strategic crypto assets (**BTC, ETH, SOL, XRP, ADA**) alongside tokenized equities (**NVDAX, CRCLX, SPCX, ORCLX**), and verifies live block heights on **Bitcoin** and **XRP Ledger**.
+* **Post-Quantum Cryptography (`src/quantum_guard.py` & `programs/amrita_soliton`):** Combines off-chain SHA-256 hash-commitment rotation (`Nonce` + `PQC Root`) with a compiled Anchor/Rust smart contract (`quantum_guarded_settlement` & `transfer_wave`) to protect treasury settlements against quantum attacks.
+
+### Layer 5: Multi-Platform Interface & Telemetry
+Provides real-time human and machine observability without manual intervention:
+* **Live Web Dashboard:** Automatically rebuilt and deployed via **GitHub Pages** (`14,500+` deployments).
+* **ChatOps & Alerts:** Dedicated **Telegram (`Amrita Swarm Logs`)** and **Discord (`Ezhenysh`)** bots streaming live Mainnet/Testnet heartbeats, multi-chain prices, PQC nonces, and portfolio metrics.
 
 ---
 
@@ -103,11 +112,18 @@ Provides real-time human and machine observability without manual intervention:
 
 ```text
 amrita/
-├── .github/workflows/       # 30+ autonomous cron & event-driven swarm pipelines
-├── programs/amrita_soliton/ # On-chain Solana Rust smart contract & PQC verification logic
-├── src/                     # Core swarm intelligence, Circle W3S signer, and Jupiter router
-├── mirrors/                 # Immutable JSON/Markdown state snapshots of swarm execution
-├── book/                    # Self-generated system chronicles and theoretical framework
-├── STATUS.md                # Real-time automated Mainnet/Testnet heartbeat log
-└── ARCHITECTURE.md          # System topology and technical specification
+├── .github/workflows/           # 30+ autonomous cron, CI & PQC Rust build pipelines
+├── programs/amrita_soliton/     # Compiled Solana Rust smart contract (PQC Guard & Wave Fee)
+├── src/
+│   ├── quantum_guard.py         # Post-Quantum SHA-256 hash-commitment & nonce engine
+│   ├── circle_cctp_bridge.py    # Circle W3S/CCTP + Strategic 5 (BTC/ETH/SOL/XRP/ADA) + xStocks
+│   └── arc_circle_pulse.py      # Multi-chain telemetry & Telegram pulse reporter
+├── swarm_intelligence.py        # Core Body & Wings rebalancer + PQC state integrator
+├── sovereign_mirrors.py         # Autonomous multi-agent mirror evolution engine
+├── mirrors/                     # Immutable JSON/Markdown state snapshots
+├── STATUS.md                    # Real-time automated Mainnet telemetry & PQC status
+└── ARCHITECTURE.md              # System topology and technical specification
 ```
+
+---
+
