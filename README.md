@@ -10,6 +10,8 @@
 > 🗺️ **System Architecture & Topology:** Explore the full 5-layer autonomous swarm diagram, Circle W3S + Jupiter execution flow, and Post-Quantum roadmap in **[ARCHITECTURE.md](./ARCHITECTURE.md)**.
 > 🔐 **Active Post-Quantum & Multi-Chain Modules:** On-chain SHA-256 hash-commitment guard ([`src/quantum_guard.py`](./src/quantum_guard.py) + [`programs/amrita_soliton`](./programs/amrita_soliton)) & Circle W3S/CCTP Unified Liquidity Field tracking **BTC, ETH, SOL, XRP, ADA** + tokenized equities **xStocks** ([`src/circle_cctp_bridge.py`](./src/circle_cctp_bridge.py)).
 
+> 🎬 **Live Mainnet Video Walkthrough (Colosseum Eternal):** Watch the 1-minute system demo on **[YouTube Shorts](ht)** covering our 103-node Solana Mainnet swarm, Circle W3S/CCTP unified liquidity field, and Post-Quantum Guard.
+https://youtube.com/shorts/SQnNT_N9Oow?is=m4a1aYKbiUkF3kWu
 ------
 
 ## 🗺️ Architecture & Repository Map (Judge Quick-Start)
