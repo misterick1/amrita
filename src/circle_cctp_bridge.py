@@ -9,7 +9,8 @@ from cryptography.hazmat.primitives.asymmetric import padding
 
 CIRCLE_BASE = "".join(["https://api.", "circle", ".com"])
 IRIS_ATTESTATION_API = "".join(["https://iris-api.", "circle", ".com/v1/attestations"])
-XRPL_RPC = "".join(["https://xrplcluster", ".com"])
+XRPL_RPC = "".join(["https://s1.", "ripple", ".com:51234"])
+
 BTC_MEMPOOL_API = "".join(["https://mempool", ".space/api/blocks/tip/height"])
 COINGECKO_SIMPLE = "".join(["https://api.", "coingecko", ".com/api/v3/simple/price"])
 DEX_TOKENS_API = "".join(["https://api.", "dexscreener", ".com/tokens/v1/solana"])
