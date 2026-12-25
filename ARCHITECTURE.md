@@ -87,15 +87,7 @@ Implements deterministic, two-tier liquidity management across Solana Mainnet:
 * **The "Wings" (Dynamic Periphery):** Monitors peripheral SPL positions; when an asset crosses defined valuation thresholds, the engine automatically routes a 50% rebalance swap into `SOL` via **Jupiter Aggregator**.
 * **Institutional Custody & Signing:** All transactions are cryptographically signed via **Circle Programmable Wallets (W3S)** using RSA-OAEP + SHA-256 encrypted `Entity Secret` payloads—eliminating raw private key exposure in runtime scripts.
 
-## Layer 4: Infrastructure & Post-Quantum Settlement Layer (Roadmap)
-Bridges current high-throughput execution with cross-chain liquidity and quantum-resistant security:
-* **Unified Liquidity Field (`Circle Arc + CCTP`):** Leverages Circle's Cross-Chain Transfer Protocol and Arc settlement architecture to eliminate liquidity fragmentation between Solana, EVM networks, and fiat banking rails.
-* **Post-Quantum Cryptography (`programs/amrita_soliton`):** On-chain Rust program designed to act as a verification gateway for NIST-standardized post-quantum signatures (e.g., **ML-DSA / CRYSTALS-Dilithium** or **SPHINCS+**) alongside classical Ed25519 keys.
 
-### Layer 5: Multi-Platform Interface & Telemetry
-Provides real-time human and machine observability without manual intervention:
-* **Live Web Dashboard:** Automatically rebuilt and deployed via **GitHub Pages** (`14,500+` deployments).
-* **ChatOps & Alerts:** Dedicated **Telegram** and **Discord (`Ezhenysh`)** bots streaming live Mainnet/Testnet heartbeats, Solscan transaction proofs, and portfolio metrics.
 ### Layer 4: Infrastructure & Post-Quantum Settlement Layer (Active Implementation)
 Bridges high-throughput Solana execution with multi-chain liquidity, digital equities, and quantum-resistant security:
 * **Unified Multi-Chain & Digital Equities Field (`src/circle_cctp_bridge.py` & `src/arc_circle_pulse.py`):** Aggregates unified USDC balances across Circle W3S wallets, tracks the 5 strategic crypto assets (**BTC, ETH, SOL, XRP, ADA**) alongside tokenized equities (**NVDAX, CRCLX, SPCX, ORCLX**), and verifies live block heights on **Bitcoin** and **XRP Ledger**.
