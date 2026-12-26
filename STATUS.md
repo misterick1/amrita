@@ -1,6 +1,6 @@
 # AMRITA-MIR — Live Mainnet Swarm Telemetry
 
-**Last Autonomous Sync:** **2026-12-26 15:58 UTC**
+**Last Autonomous Sync:** **2026-12-26 23:17 UTC**
 
 | Metric | Live Mainnet Value |
 | :--- | :--- |
@@ -9,12 +9,12 @@
 | **Creator Core (Body)** | `Bh1yWaBWeFmz1puJwjgD6e5con8DpxvmwB35Qqe7fr` |
 | **Gas & Ops Node** | `E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN` |
 | **Active Token Nodes** | **103** (2 Body Core + 101 Wings) |
-| **SOL Gas Reserve** | `0.5513` SOL (~$33.11) |
+| **SOL Gas Reserve** | `0.5513` SOL (~$33.06) |
 | **Body Core Value** | **~$9.20 USDC** |
-| **Wings Swarm Value** | **~$0.60 USDC** |
-| **Total Portfolio Value** | **~$42.91 USDC** |
-| **Post-Quantum Guard** | Nonce **#1** (`7b5e48815259ba9b...`) |
-| **Top 3 Wing Leaders** | #1 DOPAMEME ($0.60) | #2 pQsYK..pump ($0.00) | #3 HgZo4..pump ($0.00) |
+| **Wings Swarm Value** | **~$0.00 USDC** |
+| **Total Portfolio Value** | **~$42.26 USDC** |
+| **Post-Quantum Guard** | Nonce **#1** (`23af8c2299b51129...`) |
+| **Top 3 Wing Leaders** | #1 pQsYK..pump ($0.00) | #2 HgZo4..pump ($0.00) | #3 Hfhtp..pump ($0.00) |
 | **Execution Mode** | `REPORT_ONLY` |
 
 > *Updated automatically via GitHub Actions, Circle Mainnet API & DexScreener Market Engine.*
