@@ -1,4 +1,5 @@
 import os
+import json
 import requests
 from datetime import datetime, timezone
 from src.circle_cctp_bridge import CircleCCTPSettlement
@@ -87,6 +88,10 @@ def main():
     btc_h = mkts.get("btc_block_height")
     xrp_l = mkts.get("xrpl_ledger_index")
     lines.append(f"NETWORK HEARTBEATS: BTC Block #{btc_h} | XRPL Ledger #{xrp_l}")
+
+    os.makedirs("docs", exist_ok=True)
+    with open("docs/live_telemetry.json", "w", encoding="utf-8") as f:
+        json.dump({"updated": now, "xstocks": eq, "xrpl_ledger": xrp_l, "btc_block": btc_h}, f, indent=2)
 
     report = "\n".join(lines).strip()
     print(report)
