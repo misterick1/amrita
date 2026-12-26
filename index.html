@@ -138,9 +138,7 @@
       <div class="row"><span>Gas &amp; Ops Node</span><code>E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN</code></div>
     </div>
 
-    <footer>AMRITA-MIR Autonomous Infrastructure &bull; Powered by Solana, Circle W3S/CCTP &amp; Post-Quantum Cryptography</footer>
-  </div>
-
+    <footer>AMRITA-MIR Autonomous Infrastructure &bull; Powered by Solana, Circle W3S/CCTP &amp; Post-Quantum Cryptography</foote
   <script>
     const P = "https://";
     const GH_BASE = P + "github" + ".com/misterick1/amrita";
@@ -149,12 +147,12 @@
     document.getElementById("lnk-stat").href = GH_BASE + "/blob/main/STATUS.md";
     document.getElementById("lnk-vid").href = P + "youtube" + ".com/shorts/SQnNT_N9Oow";
 
+    const RAW_BASE = P + "raw.githubusercontent" + ".com/misterick1/amrita/main/";
     const U = {
-      gh: P + "raw.githubusercontent" + ".com/misterick1/amrita/main/STATUS.md",
+      gh: RAW_BASE + "STATUS.md",
+      tel: RAW_BASE + "docs/live_telemetry.json",
       cg: P + "api.coingecko" + ".com/api/v3/simple/price?ids=bitcoin,ethereum,solana,ripple,cardano&vs_currencies=usd",
-      dex: P + "api.dexscreener" + ".com/tokens/v1/solana/",
-      btc: P + "mempool" + ".space/api/blocks/tip/height",
-      xrp: P + "s1.ripple" + ".com:51234"
+      btc: P + "mempool" + ".space/api/blocks/tip/height"
     };
 
     async function loadStatusMd() {
@@ -189,30 +187,22 @@
       } catch (e) {}
 
       try {
-        const mints = "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh,XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1,Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg,XsjQP3iMAaQ3kQScQKthQpx9ALRbjKAjQtHg6TFomoc";
-        const pairs = await fetch(U.dex + mints).then(r => r.json());
+        const tel = await fetch(U.tel).then(r => r.json());
+        const eq = tel.xstocks || {};
         const map = { NVDAX: "s-nvdax", CRCLX: "s-crclx", SPCX: "s-spcx", ORCLX: "s-orclx" };
-        (pairs || []).forEach(p => {
-          const sym = p.baseToken && p.baseToken.symbol;
-          if (map[sym] && p.priceUsd) {
-            document.getElementById(map[sym]).textContent = "$" + parseFloat(p.priceUsd).toFixed(2);
+        Object.entries(map).forEach(([sym, elId]) => {
+          if (eq[sym]) {
+            document.getElementById(elId).textContent = "$" + parseFloat(eq[sym]).toFixed(2);
           }
         });
+        if (tel.xrpl_ledger) {
+          document.getElementById("xrpl-tip").textContent = "#" + tel.xrpl_ledger;
+        }
       } catch (e) {}
 
       try {
         const btc = await fetch(U.btc).then(r => r.text());
         document.getElementById("btc-tip").textContent = "#" + btc.trim();
-      } catch (e) {}
-
-      try {
-        const xrp = await fetch(U.xrp, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ method: "ledger_current", params: [{}] })
-        }).then(r => r.json());
-        const idx = xrp.result && xrp.result.ledger_current_index;
-        if (idx) document.getElementById("xrpl-tip").textContent = "#" + idx;
       } catch (e) {}
     }
 
