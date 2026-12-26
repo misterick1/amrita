@@ -5,6 +5,9 @@ on:
     - cron: '15 */6 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   circle_arc_telemetry:
     runs-on: ubuntu-latest
@@ -27,5 +30,12 @@ jobs:
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           WALLET_SET_ID: "a3f3f51e-55fe-597c-9afa-3ca9d5533c2f"
-        
         run: python -m src.arc_circle_pulse
+
+      - name: Commit live_telemetry.json to repository
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add docs/live_telemetry.json
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: update unified field live_telemetry.json"
+          git push
