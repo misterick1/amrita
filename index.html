@@ -6,10 +6,10 @@
   <title>AMRITA OS // Live Mainnet, Circle CCTP & Post-Quantum Telemetry</title>
   <style>
     :root {
-      --bg: #0b0c10;
-      --card: #12151f;
-      --cyan: #66fcf1;
-      --blue: #45a29e;
+      --bg: #0b0f19;
+      --card: #12182b;
+      --cyan: #00f5d4;
+      --blue: #4ea8de;
       --pink: #ff2a85;
       --gold: #f5b041;
       --text: #e2e8f0;
@@ -24,10 +24,10 @@
       padding: 20px;
       line-height: 1.5;
     }
-    .container { max-width: 1080px; margin: 0 auto; }
+    .container { max-width: 1040px; margin: 0 auto; }
     header {
       border: 1px solid var(--cyan);
-      background: linear-gradient(135deg, #0f172a 0%, #0b0c10 100%);
+      background: linear-gradient(135deg, #0f172a 0%, #0b0f19 100%);
       padding: 20px;
       border-radius: 8px;
       margin-bottom: 20px;
@@ -43,7 +43,7 @@
       text-decoration: none;
       border-radius: 5px;
       font-size: 0.85rem;
-      background: rgba(102, 252, 241, 0.06);
+      background: rgba(0, 245, 212, 0.06);
       cursor: pointer;
     }
     .btn.pink { border-color: var(--pink); color: var(--pink); background: rgba(255, 42, 133, 0.08); }
@@ -111,7 +111,6 @@
         <div class="row"><span>XRP Ledger Index</span><span class="val" id="xrpl-tip">Pinging...</span></div>
       </div>
     </div>
-
     <div class="grid">
       <div class="box gold">
         <h3>3. STRATEGIC 5 CRYPTO INDEX (LIVE)</h3>
@@ -134,11 +133,13 @@
     <div class="box">
       <h3>5. VERIFIED MAINNET WALLETS (SOLSCAN PROOF)</h3>
       <div class="row"><span>Executor Node (Wings)</span><code>Hsp3PxzntoPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a</code></div>
-      <div class="row"><span>Treasury Core (Body)</span><code>AcZKrWou4kQbLJqDLZpziukv6KupSiSQhyxbixt1ccFt</code></div>
+      <div class="row"><span>Treasury Core (Body)</span><code>AcZKrWou4kQbLJqdDLZpziukv6KupSiSQhyxbixt1ccFt</code></div>
       <div class="row"><span>Gas &amp; Ops Node</span><code>E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN</code></div>
     </div>
 
-    <footer>AMRITA-MIR Autonomous Infrastructure &bull; Powered by Solana, Circle W3S/CCTP &amp; Post-Quantum Cryptography</foote
+    <footer>AMRITA-MIR Autonomous Infrastructure &bull; Powered by Solana, Circle W3S/CCTP &amp; Post-Quantum Cryptography</footer>
+  </div>
+
   <script>
     const P = "https://";
     const GH_BASE = P + "github" + ".com/misterick1/amrita";
@@ -149,23 +150,35 @@
 
     const RAW_BASE = P + "raw.githubusercontent" + ".com/misterick1/amrita/main/";
     const U = {
-      gh: RAW_BASE + "STATUS.md",
-      tel: RAW_BASE + "docs/live_telemetry.json",
+      gh: RAW_BASE + "STATUS.md?t=" + Date.now(),
+      tel: RAW_BASE + "docs/live_telemetry.json?t=" + Date.now(),
       cg: P + "api.coingecko" + ".com/api/v3/simple/price?ids=bitcoin,ethereum,solana,ripple,cardano&vs_currencies=usd",
       btc: P + "mempool" + ".space/api/blocks/tip/height"
     };
 
+    function cleanMd(str) {
+      return str.split("*").join("").split("`").join("").trim();
+    }
+
     async function loadStatusMd() {
       try {
         const md = await fetch(U.gh).then(r => r.text());
+        const lines = md.split("\n");
         const pick = (label) => {
-          const line = md.split("\n").find(l => l.includes(label));
+          const line = lines.find(l => l.includes(label));
           if (!line) return null;
-          const parts = line.split("|").map(s => s.trim().replace(/\*/g, "").replace(/`/g, ""));
+          const parts = line.split("|").map(s => cleanMd(s));
           return parts[2] || null;
         };
-        const syncMatch = md.match(/\*\*Last Autonomous Sync:\*\*\s*\*\*(.*?)\*\*/);
-        if (syncMatch) document.getElementById("sync-time").textContent = syncMatch[1];
+
+        const syncLine = lines.find(l => l.includes("Last Autonomous Sync"));
+        if (syncLine) {
+          const afterColon = syncLine.split("Last Autonomous Sync")[1] || "";
+          const cleaned = cleanMd(afterColon);
+          const syncVal = cleaned.startsWith(":") ? cleaned.slice(1).trim() : cleaned;
+          if (syncVal) document.getElementById("sync-time").textContent = syncVal;
+        }
+
         if (pick("Active Token Nodes")) document.getElementById("active-nodes").textContent = pick("Active Token Nodes");
         if (pick("SOL Gas Reserve")) document.getElementById("sol-reserve").textContent = pick("SOL Gas Reserve");
         if (pick("Body Core Value")) document.getElementById("body-val").textContent = pick("Body Core Value");
