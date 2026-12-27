@@ -43,7 +43,7 @@ DIGITAL_STOCK_MINTS = {
 }
 
 
-}
+
 
 class CircleCCTPSettlement:
     """
