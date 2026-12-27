@@ -47,6 +47,7 @@
       cursor: pointer;
     }
     .btn.pink { border-color: var(--pink); color: var(--pink); background: rgba(255, 42, 133, 0.08); }
+    .btn.gold { border-color: var(--gold); color: var(--gold); background: rgba(245, 176, 65, 0.08); }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -93,6 +94,7 @@
         <a class="btn" id="lnk-repo" target="_blank">GitHub Repository</a>
         <a class="btn" id="lnk-arch" target="_blank">5-Layer Architecture</a>
         <a class="btn" id="lnk-stat" target="_blank">Live STATUS.md</a>
+        <a class="btn gold" id="lnk-asi" target="_blank">Live ASI_REPORT.md</a>
         <a class="btn pink" id="lnk-vid" target="_blank">Watch Demo Video</a>
       </div>
     </header>
@@ -163,6 +165,7 @@
     document.getElementById("lnk-repo").href = GH_BASE;
     document.getElementById("lnk-arch").href = GH_BASE + "/blob/main/ARCHITECTURE.md";
     document.getElementById("lnk-stat").href = GH_BASE + "/blob/main/STATUS.md";
+    document.getElementById("lnk-asi").href = GH_BASE + "/blob/main/docs/ASI_REPORT.md";
     document.getElementById("lnk-vid").href = P + "youtube" + ".com/shorts/SQnNT_N9Oow";
 
     const RAW_BASE = P + "raw.githubusercontent" + ".com/misterick1/amrita/main/";
