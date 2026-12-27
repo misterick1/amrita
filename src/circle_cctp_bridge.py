@@ -33,13 +33,16 @@ STRATEGIC_CRYPTO_IDS = {
     "ripple": "XRP",
     "cardano": "ADA",
 }
-
 # Цифровые акции (xStocks на Solana Mainnet)
 DIGITAL_STOCK_MINTS = {
+    "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL": "ANTX",
     "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": "NVDAX",
     "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1": "CRCLX",
-    "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg": "SPCX",
-    "XsjQP3iMAaQ3kQScQKthQpx9ALRbjKAjQtHg6TFomoc": "ORCLX",
+    "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg": "SPCXX",
+    "XsjQP3iMAaQ3kQScQKthQpx9AbRNRtjJvr5FP59vZ": "ORCLX",
+}
+
+
 }
 
 class CircleCCTPSettlement:
