@@ -16,7 +16,7 @@ AGAVE_RELEASE_API = "".join([
 def fetch_latest_agave_release():
     req = urllib.request.Request(
         AGAVE_RELEASE_API,
-        headers={"User-Agent": "AMRITA-ASI-Core/2.0", "Accept": "application/vnd.github+json"},
+        headers={"User-Agent": "AMRITA-ASI-Core/2.1", "Accept": "application/vnd.github+json"},
     )
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
@@ -47,11 +47,35 @@ def push_webhook(payload):
         req = urllib.request.Request(
             webhook_url,
             data=body,
-            headers={"Content-Type": "application/json", "User-Agent": "AMRITA-ASI-Core/2.0"},
+            headers={"Content-Type": "application/json", "User-Agent": "AMRITA-ASI-Core/2.1"},
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=15) as resp:
             return f"PUSHED ({resp.status})"
+    except Exception as exc:
+        return f"WARN ({exc})"
+
+def notify_telegram(mem):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        return "SKIPPED (no TG secrets)"
+
+    st = mem["latest_state"]
+    text = (
+        f"🧠 *AMRITA ASI CORE // CYCLE #{mem['cycle_count']}*\n"
+        f"• *Sync:* `{mem['last_sync']}`\n"
+        f"• *Agave Client:* `{mem['agave_release']['tag']}`\n"
+        f"• *xStocks Basket (5):* `${st.get('xstocks_unit_sum_usd', 0):.2f}`\n"
+        f"• *Mesh:* `GitHub + Render + DigitalOcean`\n"
+        f"• *SHA-256 Root:* `{mem['current_sha256_root'][:16]}...`"
+    )
+    tg_url = "".join(["https://", "api.telegram", ".org/bot", token, "/sendMessage"])
+    payload = json.dumps({"chat_id": chat_id, "text": text, "parse_mode": "Markdown"}).encode("utf-8")
+    try:
+        req = urllib.request.Request(tg_url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return f"SENT ({resp.status})"
     except Exception as exc:
         return f"WARN ({exc})"
 
@@ -126,7 +150,8 @@ def main():
         json.dump(updated_memory, f, indent=2, ensure_ascii=False)
 
     write_markdown_report(updated_memory)
-    print(f"[ASI CORE] Cycle #{cycle_num} | Agave: {agave.get('tag')} | xStocks Sum: ${unit_sum} | Root: {state_hash[:16]}...")
+    tg_status = notify_telegram(updated_memory)
+    print(f"[ASI CORE] Cycle #{cycle_num} | Agave: {agave.get('tag')} | TG: {tg_status} | Root: {state_hash[:16]}...")
 
 if __name__ == "__main__":
     main()
