@@ -61,6 +61,7 @@
     }
     .box.pqc { border-color: var(--pink); }
     .box.gold { border-color: var(--gold); }
+    .box.asi { border-color: var(--cyan); margin-bottom: 16px; }
     h3 { margin: 0 0 12px 0; font-size: 1.05rem; color: var(--cyan); }
     .box.pqc h3 { color: var(--pink); }
     .box.gold h3 { color: var(--gold); }
@@ -95,6 +96,15 @@
         <a class="btn pink" id="lnk-vid" target="_blank">Watch Demo Video</a>
       </div>
     </header>
+
+    <div class="box asi">
+      <h3>0. ASI AUTONOMOUS SWARM INTELLIGENCE CORE</h3>
+      <div class="row"><span>ASI Memory Cycle</span><span class="val" id="asi-cycle">Syncing...</span></div>
+      <div class="row"><span>Last ASI Sync (UTC)</span><span class="val" id="asi-time">Syncing...</span></div>
+      <div class="row"><span>Solana Agave Client</span><span class="val" id="asi-agave">Checking...</span></div>
+      <div class="row"><span>Active Swarm Mesh</span><span class="val" id="asi-mesh">GitHub &bull; Render &bull; DigitalOcean</span></div>
+      <div class="row wallet-row"><span>ASI State SHA-256 Root</span><code id="asi-root">Computing...</code></div>
+    </div>
 
     <div class="grid">
       <div class="box">
@@ -159,6 +169,7 @@
     const U = {
       gh: RAW_BASE + "STATUS.md?t=" + Date.now(),
       tel: RAW_BASE + "docs/live_telemetry.json?t=" + Date.now(),
+      asi: RAW_BASE + "docs/asi_memory.json?t=" + Date.now(),
       cg: P + "api.coingecko" + ".com/api/v3/simple/price?ids=bitcoin,ethereum,solana,ripple,cardano&vs_currencies=usd",
       btc: P + "mempool" + ".space/api/blocks/tip/height"
     };
@@ -195,6 +206,20 @@
       } catch (e) {}
     }
 
+    async function loadAsiCore() {
+      try {
+        const asi = await fetch(U.asi).then(r => r.json());
+        if (asi.cycle_count) document.getElementById("asi-cycle").textContent = "Cycle #" + asi.cycle_count;
+        if (asi.last_sync) document.getElementById("asi-time").textContent = asi.last_sync;
+        if (asi.agave_release && asi.agave_release.tag) {
+          document.getElementById("asi-agave").textContent = asi.agave_release.tag;
+        }
+        if (asi.current_sha256_root) {
+          document.getElementById("asi-root").textContent = asi.current_sha256_root;
+        }
+      } catch (e) {}
+    }
+
     async function loadLiveMarkets() {
       try {
         const d = await fetch(U.cg).then(r => r.json());
@@ -227,6 +252,7 @@
     }
 
     loadStatusMd();
+    loadAsiCore();
     loadLiveMarkets();
   </script>
 </body>
