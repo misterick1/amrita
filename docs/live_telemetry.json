@@ -1,12 +1,12 @@
 {
-  "updated": "2026-12-27 05:34 UTC",
+  "updated": "2026-12-27 13:03 UTC",
   "xstocks": {
-    "ANTX": 157.1,
-    "NVDAX": 141.39,
-    "CRCLX": 47.77,
-    "SPCXX": 272.9,
-    "ORCLX": 120.051
+    "ANTX": 157.5,
+    "NVDAX": 142.23,
+    "CRCLX": 48.21,
+    "SPCXX": 272.98,
+    "ORCLX": 120.046
   },
-  "xrpl_ledger": 109266668,
-  "btc_block": 981795
+  "xrpl_ledger": 109273652,
+  "btc_block": 981836
 }
