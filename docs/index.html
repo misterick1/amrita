@@ -234,7 +234,8 @@
         if (d.cardano) document.getElementById("p-ada").textContent = fmt(d.cardano.usd);
       } catch (e) {}
 
-      try {
+      
+try {
         const tel = await fetch(U.tel).then(r => r.json());
         const eq = tel.xstocks || {};
         const map = { ANTX: "s-antx", NVDAX: "s-nvdax", ORCLX: "s-orclx", SPCXX: "s-spcxx", CRCLX: "s-crclx" };
@@ -247,7 +248,6 @@
           document.getElementById("xrpl-tip").textContent = "#" + tel.xrpl_ledger;
         }
       } catch (e) {}
-
       try {
         const btc = await fetch(U.btc).then(r => r.text());
         document.getElementById("btc-tip").textContent = "#" + btc.trim();
