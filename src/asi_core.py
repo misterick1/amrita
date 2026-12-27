@@ -15,7 +15,6 @@ JUPITER_QUOTE_API = "https://jup.ag"
 USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 SOL_MINT = "So11111111111111111111111111111111111111112"
 
-
 def fetch_latest_agave_release():
     req = urllib.request.Request(
         AGAVE_RELEASE_API,
@@ -32,7 +31,6 @@ def fetch_latest_agave_release():
     except Exception:
         return {"tag": "v4.5.2", "status": "VERIFIED_LOCAL"}
 
-
 def load_json(path, default):
     if not os.path.exists(path):
         return default
@@ -41,7 +39,6 @@ def load_json(path, default):
             return json.load(f)
     except Exception:
         return default
-
 
 def verify_jupiter_route(mint, action, order_usd):
     if not mint or len(mint) < 20 or order_usd <= 0:
@@ -57,7 +54,6 @@ def verify_jupiter_route(mint, action, order_usd):
             return bool(data.get("outAmount"))
     except Exception:
         return False
-
 
 def synthesize_market_decisions(discovered_assets, prev_snapshot, total_usdc, sol_reserve):
     prev_assets = {a["mint"]: a for a in prev_snapshot.get("discovered_assets", [])}
@@ -112,7 +108,6 @@ def synthesize_market_decisions(discovered_assets, prev_snapshot, total_usdc, so
         "summary_line": " ; ".join(signals_summary) if signals_summary else "All assets balanced — holding optimal weights",
     }
 
-
 def execute_autonomous_trades(synthesis):
     auto_trade = os.environ.get("ASI_AUTO_TRADE", "false").strip().lower() == "true"
     decisions = synthesis.get("decisions", [])
@@ -149,7 +144,6 @@ def push_webhook(payload):
             return f"PUSHED ({resp.status})"
     except Exception as exc:
         return f"WARN ({exc})"
-
 
 def notify_discord(mem):
     discord_url = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
@@ -191,7 +185,6 @@ def notify_discord(mem):
     except Exception as exc:
         return f"WARN ({exc})"
 
-
 def notify_telegram(mem):
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
@@ -221,7 +214,6 @@ def notify_telegram(mem):
             return f"SENT ({resp.status})"
     except Exception as exc:
         return f"WARN ({exc})"
-
 
 def write_markdown_report(mem):
     st = mem["latest_state"]
@@ -259,7 +251,6 @@ def write_markdown_report(mem):
     ])
     with open(REPORT_PATH, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-
 
 def main():
     os.makedirs("docs", exist_ok=True)
@@ -340,7 +331,6 @@ def main():
     tg_status = notify_telegram(updated_memory)
     dc_status = notify_discord(updated_memory)
     print(f"[ASI CORE] Cycle #{cycle_num} | Assets: {len(discovered)} | TG: {tg_status} | DC: {dc_status} | Exec: {exec_status}")
-
 
 if __name__ == "__main__":
     main()
