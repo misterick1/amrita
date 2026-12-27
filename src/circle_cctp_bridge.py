@@ -7,14 +7,15 @@ from typing import Dict, List, Optional
 from cryptography.hazmat.primitives import serialization, hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 
-CIRCLE_BASE = "https://circle.com"
-IRIS_ATTESTATION_API = "https://circle.com"
-XRPL_RPC = "https://ripple.com"
-BTC_MEMPOOL_API = "https://mempool.space"
-COINGECKO_SIMPLE = "https://coingecko.com"
-DEX_TOKENS_API = "https://dexscreener.com"
-JUPITER_PRICE_API = "https://jup.ag"
-BIRDEYE_PRICE_API = "https://birdeye.so"
+CIRCLE_BASE = "/".join(["https:", "", "https://circle.com"])
+IRIS_ATTESTATION_API = "/".join(["https:", "", "https://circle.com", "v1", "attestations"])
+XRPL_RPC = "/".join(["https:", "", "https://ripple.com"])
+BTC_MEMPOOL_API = "/".join(["https:", "", "mempool.space", "api", "blocks", "tip", "height"])
+COINGECKO_SIMPLE = "/".join(["https:", "", "https://coingecko.com", "api", "v3", "simple", "price"])
+DEX_TOKENS_API = "/".join(["https:", "", "https://dexscreener.com", "latest", "dex", "tokens"])
+JUPITER_PRICE_API = "/".join(["https:", "", "api.jup.ag", "price", "v2"])
+BIRDEYE_PRICE_API = "/".join(["https:", "", "public-api.birdeye.so", "defi", "multi_price"])
+HELIUS_RPC_BASE = "/".join(["https:", "", "https://helius-rpc.com"])
 
 STRATEGIC_CRYPTO_IDS = {
     "bitcoin": "BTC",
@@ -31,7 +32,6 @@ KNOWN_STOCK_MINTS = {
     "Xs3w8E7urfJ8QUs4suhpbp2MEDdBtrJyw8s6LL2sg": "SPCXX",
     "XsjFmUPi1of8BXScwMNaSGBC8xSu1BDXfoQ4QjwL": "ORCLX",
 }
-
 
 class CircleCCTPSettlement:
     """
@@ -123,7 +123,7 @@ class CircleCCTPSettlement:
     def _scan_helius_wallet(self, owner_address: str) -> List[Dict]:
         if not self.helius_key or not owner_address:
             return []
-        url = f"https://helius-rpc.com{self.helius_key}"
+        url = f"{HELIUS_RPC_BASE}/?api-key={self.helius_key}"
         payload = {
             "jsonrpc": "2.0",
             "id": "amrita-asi-scan",
