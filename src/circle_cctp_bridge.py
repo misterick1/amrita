@@ -39,7 +39,8 @@ DIGITAL_STOCK_MINTS = {
     "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": "NVDAX",
     "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1": "CRCLX",
     "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg": "SPCXX",
-        "XsjQP3iMAaQ3kQScQKthQpx9AbRNRtjJvr5FP59vZ25": "ORCLX",
+           "XsjFwUPiLofddX5cWFHW35GCbXcSu1BCUGfxoQAQjeL": "ORCLX",
+
 }
 
 
