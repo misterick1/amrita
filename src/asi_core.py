@@ -10,8 +10,9 @@ TELEMETRY_PATH = "docs/live_telemetry.json"
 MEMORY_PATH = "docs/asi_memory.json"
 REPORT_PATH = "docs/ASI_REPORT.md"
 
-AGAVE_RELEASE_API = "https://github.com"
-JUPITER_QUOTE_API = "https://jup.ag"
+AGAVE_RELEASE_API = "/".join(["https:", "", "https://github.com", "repos", "anza-xyz", "agave", "releases", "latest"])
+JUPITER_QUOTE_API = "/".join(["https:", "", "api.jup.ag", "swap", "v1", "quote"])
+TELEGRAM_API_BASE = "/".join(["https:", "", "api.telegram.org"])
 USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 SOL_MINT = "So11111111111111111111111111111111111111112"
 
@@ -203,10 +204,10 @@ def notify_telegram(mem):
         f"• *Portfolio Total:* `${st.get('total_portfolio_usd', 0):.2f}` ({len(assets)} assets)\n"
         f"• *Live Feed:* `{top_preview}`\n"
         f"• *ASI Engine:* `{st.get('execution_status', 'DRY_RUN')}`\n"
-        f"• *Synthesis:* *{syn.get('summary_line', 'Balanced')}*\n"
+        f"• *Synthesis:* _{syn.get('summary_line', 'Balanced')}_\n"
         f"• *SHA-256 Root:* `{mem['current_sha256_root'][:16]}...`"
     )
-    tg_url = f"https://telegram.org{token}/sendMessage"
+    tg_url = f"{TELEGRAM_API_BASE}/bot{token}/sendMessage"
     payload = json.dumps({"chat_id": chat_id, "text": text, "parse_mode": "Markdown"}).encode("utf-8")
     try:
         req = urllib.request.Request(tg_url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
