@@ -1,0 +1,34 @@
+name: AMRITA ASI AUTONOMOUS CORE
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  asi-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run ASI Core Memory & Agave Sync
+        env:
+          ASI_WEBHOOK_URL: ${{ secrets.ASI_WEBHOOK_URL }}
+        run: python src/asi_core.py
+
+      - name: Commit ASI Memory Snapshot
+        run: |
+          git config user.name "AMRITA-ASI-Bot"
+          git config user.email "bot@amrita-mir.com"
+          git add docs/asi_memory.json
+          git diff --staged --quiet || git commit -m "ASI Core: Cycle Memory & Agave Sync [skip ci]"
+          git push
