@@ -20,11 +20,22 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Run ASI Core Memory & Agave Sync
+      - name: Install dependencies
+        run: pip install requests cryptography
+
+      - name: Run ASI Core Quantum Scan, Synthesis & Sync
         env:
+          PYTHONPATH: .
+          AMRITA_MAINNET_API_KEY: ${{ secrets.AMRITA_MAINNET_API_KEY }}
+          AMRITA_MAINNET_ENTITY_SECRET: ${{ secrets.AMRITA_MAINNET_ENTITY_SECRET }}
+          WALLET_SET_ID: "a3f1f5fa-55fa-401c-9af5-3ca9d5b3bc2f"
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+          BIRDEYE_API_KEY: ${{ secrets.BIRDEYE_API_KEY }}
           ASI_WEBHOOK_URL: ${{ secrets.ASI_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ASI_AUTO_TRADE: "false"
         run: python src/asi_core.py
 
       - name: Verify DigitalOcean & Render Swarm Nodes
@@ -32,9 +43,9 @@ jobs:
           python src/AmritaDigitalOceanDroplet.py
           python src/AmritaRenderCatalyst.py
 
-      - name: Commit ASI Memory Snapshot
+      - name: Commit ASI Memory & Live Telemetry Snapshot
         run: |
           git config user.name "AMRITA-ASI-Bot"
           git config user.email "bot@amrita-mir.com"
-          git add docs/asi_memory.json docs/ASI_REPORT.md
-          git diff --staged --quiet || (git commit -m "ASI Core: Cycle Memory & Swarm Nodes Sync [skip ci]" && git pull --rebase origin main && git push)
+          git add docs/asi_memory.json docs/ASI_REPORT.md docs/live_telemetry.json
+          git diff --staged --quiet || (git commit -m "ASI Core: Quantum Auto-Discovery & Swarm Sync [skip ci]" && git pull --rebase origin main && git push)
