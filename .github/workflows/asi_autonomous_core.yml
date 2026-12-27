@@ -25,10 +25,14 @@ jobs:
           ASI_WEBHOOK_URL: ${{ secrets.ASI_WEBHOOK_URL }}
         run: python src/asi_core.py
 
+      - name: Verify DigitalOcean & Render Swarm Nodes
+        run: |
+          python src/AmritaDigitalOceanDroplet.py
+          python src/AmritaRenderCatalyst.py
+
       - name: Commit ASI Memory Snapshot
         run: |
           git config user.name "AMRITA-ASI-Bot"
           git config user.email "bot@amrita-mir.com"
           git add docs/asi_memory.json docs/ASI_REPORT.md
-          git diff --staged --quiet || git commit -m "ASI Core: Cycle Memory & Agave Sync [skip ci]"
-          git push
+          git diff --staged --quiet || (git commit -m "ASI Core: Cycle Memory & Swarm Nodes Sync [skip ci]" && git pull --rebase origin main && git push)
