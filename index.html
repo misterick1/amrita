@@ -67,12 +67,18 @@
     .row {
       display: flex;
       justify-content: space-between;
+      gap: 12px;
       border-bottom: 1px dashed rgba(148, 163, 184, 0.2);
       padding: 6px 0;
       font-size: 0.88rem;
     }
     .row:last-child { border-bottom: none; }
-    .val { font-weight: bold; color: #fff; }
+    .wallet-row {
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 0;
+    }
+    .val { font-weight: bold; color: #fff; text-align: right; }
     code { color: var(--cyan); word-break: break-all; font-size: 0.8rem; }
     footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 24px; }
   </style>
@@ -94,7 +100,7 @@
       <div class="box">
         <h3>1. SOLANA MAINNET SWARM TELEMETRY</h3>
         <div class="row"><span>Last Autonomous Sync</span><span class="val" id="sync-time">Loading...</span></div>
-        <div class="row"><span>Active Token Nodes</span><span class="val" id="active-nodes">103+ Nodes</span></div>
+        <div class="row"><span>Active Token Nodes</span><span class="val" id="active-nodes">111 Nodes</span></div>
         <div class="row"><span>SOL Gas Reserve</span><span class="val" id="sol-reserve">Syncing...</span></div>
         <div class="row"><span>Body Core Value</span><span class="val" id="body-val">Syncing...</span></div>
         <div class="row"><span>Wings Swarm Value</span><span class="val" id="wings-val">Syncing...</span></div>
@@ -123,18 +129,19 @@
 
       <div class="box">
         <h3>4. TOKENIZED DIGITAL EQUITIES (xStocks)</h3>
+        <div class="row"><span>Anthropic (ANTX)</span><span class="val" id="s-antx">...</span></div>
         <div class="row"><span>NVIDIA (NVDAX)</span><span class="val" id="s-nvdax">...</span></div>
-        <div class="row"><span>Circle (CRCLX)</span><span class="val" id="s-crclx">...</span></div>
-        <div class="row"><span>SpaceX / S&amp;P (SPCX)</span><span class="val" id="s-spcx">...</span></div>
         <div class="row"><span>Oracle (ORCLX)</span><span class="val" id="s-orclx">...</span></div>
+        <div class="row"><span>SpaceX (SPCXX)</span><span class="val" id="s-spcxx">...</span></div>
+        <div class="row"><span>Circle (CRCLX)</span><span class="val" id="s-crclx">...</span></div>
       </div>
     </div>
 
     <div class="box">
       <h3>5. VERIFIED MAINNET WALLETS (SOLSCAN PROOF)</h3>
-      <div class="row"><span>Executor Node (Wings)</span><code>Hsp3PxzntoPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a</code></div>
-      <div class="row"><span>Treasury Core (Body)</span><code>AcZKrWou4kQbLJqdDLZpziukv6KupSiSQhyxbixt1ccFt</code></div>
-      <div class="row"><span>Gas &amp; Ops Node</span><code>E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN</code></div>
+      <div class="row wallet-row"><span>Executor Node (Wings)</span><code>Hsp3PxzntoPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a</code></div>
+      <div class="row wallet-row"><span>Treasury Core (Body)</span><code>AcZKrWou4kQbLJqdDLZpziukv6KupSiSQhyxbixt1ccFt</code></div>
+      <div class="row wallet-row"><span>Gas &amp; Ops Node</span><code>E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN</code></div>
     </div>
 
     <footer>AMRITA-MIR Autonomous Infrastructure &bull; Powered by Solana, Circle W3S/CCTP &amp; Post-Quantum Cryptography</footer>
@@ -202,7 +209,7 @@
       try {
         const tel = await fetch(U.tel).then(r => r.json());
         const eq = tel.xstocks || {};
-        const map = { NVDAX: "s-nvdax", CRCLX: "s-crclx", SPCX: "s-spcx", ORCLX: "s-orclx" };
+        const map = { ANTX: "s-antx", NVDAX: "s-nvdax", ORCLX: "s-orclx", SPCXX: "s-spcxx", CRCLX: "s-crclx" };
         Object.entries(map).forEach(([sym, elId]) => {
           if (eq[sym]) {
             document.getElementById(elId).textContent = "$" + parseFloat(eq[sym]).toFixed(2);
