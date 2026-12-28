@@ -163,6 +163,11 @@ class CircleCCTPSettlement:
         disc.sort(key=lambda x: (x["value_usd"], x["price_usd"]), reverse=True)
         return {"status": "OK", "total_usdc": round(total_usdc, 4), "sol_reserve": round(sol_reserve, 6), "total_portfolio_usd": round(total_usdc + assets_usd, 2), "discovered_assets": disc, "xstocks_prices": xmap}
 
+
+    def get_unified_usdc_liquidity(self) -> Dict:
+        d = self.discover_all_portfolio_assets()
+        return {'status': d['status'], 'total_usdc': d['total_usdc'], 'sol_reserve': d['sol_reserve'], 'discovered_assets': d['discovered_assets'], 'total_portfolio_usd': d['total_portfolio_usd']}
+
     def fetch_strategic_5_and_stocks(self) -> Dict:
         cp = {}
         try:
