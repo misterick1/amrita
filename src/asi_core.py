@@ -10,9 +10,10 @@ TELEMETRY_PATH = "docs/live_telemetry.json"
 MEMORY_PATH = "docs/asi_memory.json"
 REPORT_PATH = "docs/ASI_REPORT.md"
 
-AGAVE_RELEASE_API = "/".join(["https:", "", "https://github.com", "repos", "anza-xyz", "agave", "releases", "latest"])
-JUPITER_QUOTE_API = "/".join(["https:", "", "api.jup.ag", "swap", "v1", "quote"])
-TELEGRAM_API_BASE = "/".join(["https:", "", "api.telegram.org"])
+PROTO = "https://"
+AGAVE_RELEASE_API = PROTO + "https://github.com"
+JUPITER_QUOTE_API = PROTO + "api.jup.ag/swap/v1/quote"
+TELEGRAM_API_BASE = PROTO + "api.telegram.org"
 USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 SOL_MINT = "So11111111111111111111111111111111111111112"
 
