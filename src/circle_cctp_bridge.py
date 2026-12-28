@@ -6,6 +6,7 @@ import requests
 from typing import Dict, List, Optional
 from cryptography.hazmat.primitives import serialization, hashes
 from cryptography.hazmat.primitives.asymmetric import padding
+
 CIRCLE_BASE = "https://circle.com"
 IRIS_ATTESTATION_API = "https://circle.com"
 XRPL_RPC = "https://ripple.com"
@@ -15,12 +16,6 @@ DEX_TOKENS_API = "https://dexscreener.com"
 JUPITER_PRICE_API = "https://jup.ag"
 BIRDEYE_PRICE_API = "https://birdeye.so"
 HELIUS_RPC_BASE = "https://helius-rpc.com"
-
-CORE_SOLANA_WALLETS = [
-    "Hsp3PxznToPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a",
-    "AcZKrWou4kQbLJqdDLZpziukv6KupSiSQhyxbixt1ccFt",
-    "E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN",
-]
 
 STRATEGIC_CRYPTO_IDS = {
     "bitcoin": "BTC",
@@ -41,13 +36,13 @@ KNOWN_STOCK_MINTS = {
 class CircleCCTPSettlement:
     """
     AMRITA Quantum Multi-Chain & Auto-Discovery Engine:
-    Автоматически обнаруживает все токены, акции (xStocks) и баланс SOL
-    на всех кошельках Circle и Solana.
+    Автоматически обнаруживает все кошельки из WALLET_SET_ID,
+    сканирует все токены, акции (xStocks) и баланс SOL.
     """
 
     def __init__(self, api_key: Optional[str] = None, entity_secret_hex: Optional[str] = None):
-        self.api_key = (api_key or os.getenv("AMRITA_MAINNET_API_KEY") or os.getenv("MAINNET_API_KEY", "")).strip()
-        self.secret_hex = (entity_secret_hex or os.getenv("AMRITA_MAINNET_ENTITY_SECRET") or os.getenv("ENTITY_SECRET", "")).strip()
+        self.api_key = (api_key or os.getenv("MAINNET_API_KEY") or os.getenv("AMRITA_MAINNET_API_KEY", "")).strip()
+        self.secret_hex = (entity_secret_hex or os.getenv("ENTITY_SECRET") or os.getenv("AMRITA_MAINNET_ENTITY_SECRET", "")).strip()
         self.helius_key = os.getenv("HELIUS_API_KEY", "").strip()
         self.birdeye_key = os.getenv("BIRDEYE_API_KEY", "").strip()
         self.wallet_set_id = os.getenv("WALLET_SET_ID", "").strip()
@@ -198,7 +193,7 @@ class CircleCCTPSettlement:
             except Exception:
                 wallets = []
 
-        solana_addresses = set(CORE_SOLANA_WALLETS)
+        solana_addresses = set()
         for w in wallets:
             wid = w.get("id")
             chain = w.get("blockchain", "UNKNOWN")
@@ -301,12 +296,12 @@ class CircleCCTPSettlement:
         discovered_list.sort(key=lambda x: (x["value_usd"], x["price_usd"]), reverse=True)
 
         return {
-            "status": "OK",
+            "status": "OK" if self.api_key else "NO_API_KEY",
             "total_usdc": round(total_usdc, 4),
             "sol_reserve": round(sol_reserve, 6),
             "assets_value_usd": round(portfolio_assets_usd, 2),
             "total_portfolio_usd": round(total_usdc + portfolio_assets_usd, 2),
-            "wallets_count": len(solana_addresses),
+            "wallets_count": len(wallets),
             "discovered_assets": discovered_list,
             "xstocks_prices": xstocks_price_map,
         }
