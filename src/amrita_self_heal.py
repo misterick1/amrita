@@ -116,3 +116,5 @@ def ensure_unified_method():
         print("[SELF-HEAL] Added get_unified_usdc_liquidity to circle_cctp_bridge.py")
 
 ensure_unified_method()
+patch_bridge_urls()
+patch_index_html()
