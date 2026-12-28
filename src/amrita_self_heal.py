@@ -156,3 +156,37 @@ def fix_prices_and_telemetry():
                     f.write(h)
 
 fix_prices_and_telemetry()
+def sync_block4_and_xstocks():
+    t_path = "docs/live_telemetry.json"
+    if not os.path.exists(t_path):
+        return
+    import json, requests
+    with open(t_path, "r", encoding="utf-8") as f:
+        tel = json.load(f)
+    try:
+        from circle_cctp_bridge import CircleCCTPSettlement
+        pf = CircleCCTPSettlement().discover_all_portfolio_assets()
+        assets = pf.get("discovered_assets", [])
+    except Exception:
+        assets = []
+
+    search_url = decode("aHR0cHM6Ly9hcGkuZGV4c2NyZWVuZXIuY29tL2xhdGVzdC9kZXgvc2VhcmNoP3E9")
+    for a in assets:
+        if a.get("price_usd", 0) <= 0 and a.get("symbol"):
+            try:
+                r = requests.get(search_url + a["symbol"], timeout=6)
+                if r.status_code == 200:
+                    for p in r.json().get("pairs", []):
+                        if p.get("chainId") == "solana" and p.get("baseToken", {}).get("symbol", "").upper() == a["symbol"].upper():
+                            pr = float(p.get("priceUsd") or 0)
+                            if pr > 0:
+                                a["price_usd"] = round(pr, 4)
+                                a["value_usd"] = round(a.get("balance", 0) * pr, 2)
+                                break
+            except Exception:
+                pass
+    tel["discovered_assets"] = assets
+    with open(t_path, "w", encoding="utf-8") as f:
+        json.dump(tel, f, indent=2)
+
+sync_block4_and_xstocks()
