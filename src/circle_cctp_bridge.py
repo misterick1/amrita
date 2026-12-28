@@ -100,7 +100,7 @@ class CircleCCTPSettlement:
         wallets, total_usdc, circle_sol, helius_sol, raw = [], 0.0, 0.0, 0.0, {}
         if self.api_key:
             try:
-                u = f"{CIRCLE_BASE}/v1/w3s/wallets" + (f"?walletSetId={self.wallet_set_id}" if self.wallet_set_id else "")
+                u = f"{CIRCLE_BASE}/v1/w3s/wallets"
                 r = requests.get(u, headers=self.headers, timeout=15)
                 if r.status_code == 200:
                     wallets = r.json().get("data", {}).get("wallets", [])
