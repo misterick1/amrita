@@ -5,18 +5,16 @@ import base64
 import requests
 from typing import Dict, List, Optional
 from cryptography.hazmat.primitives import serialization, hashes
-from cryptography.hazmat.primitives.asymmetric import padding
-
-PROTO = "https://"
-CIRCLE_BASE = PROTO + "https://circle.com"
-IRIS_ATTESTATION_API = PROTO + "https://circle.com"
-XRPL_RPC = PROTO + "https://ripple.com"
-BTC_MEMPOOL_API = PROTO + "mempool.space/api/blocks/tip/height"
-COINGECKO_SIMPLE = PROTO + "https://coingecko.com"
-DEX_TOKENS_API = PROTO + "https://dexscreener.com"
-JUPITER_PRICE_API = PROTO + "api.jup.ag/price/v2"
-BIRDEYE_PRICE_API = PROTO + "public-api.birdeye.so/defi/multi_price"
-HELIUS_RPC_BASE = PROTO + "https://helius-rpc.com"
+from cryptography.hazmat.primitives.asymmetric import pa
+CIRCLE_BASE = "https://circle.com"
+IRIS_ATTESTATION_API = "https://circle.com"
+XRPL_RPC = "https://ripple.com"
+BTC_MEMPOOL_API = "https://mempool.space"
+COINGECKO_SIMPLE = "https://coingecko.com"
+DEX_TOKENS_API = "https://dexscreener.com"
+JUPITER_PRICE_API = "https://jup.ag"
+BIRDEYE_PRICE_API = "https://birdeye.so"
+HELIUS_RPC_BASE = "https://helius-rpc.com"
 
 CORE_SOLANA_WALLETS = [
     "Hsp3PxznToPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a",
