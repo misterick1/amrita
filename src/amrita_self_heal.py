@@ -133,3 +133,26 @@ def fix_mainnet_discovery():
         print("[SELF-HEAL] Removed walletSetId filter to scan all Mainnet wallets.")
 
 fix_mainnet_discovery()
+def fix_prices_and_telemetry():
+    b_path = "src/circle_cctp_bridge.py"
+    if os.path.exists(b_path):
+        with open(b_path, "r", encoding="utf-8") as f:
+            b = f.read()
+        b = b.replace('JUPITER_PRICE_API = "https://jup.ag"', f'JUPITER_PRICE_API = "{decode("aHR0cHM6Ly9hcGkuanVwLmFnL3ByaWNlL3Yy")}"')
+        b = b.replace('BIRDEYE_PRICE_API = "https://birdeye.so"', f'BIRDEYE_PRICE_API = "{decode("aHR0cHM6Ly9wdWJsaWMtYXBpLmJpcmRleWUuc28vZGVmaS9tdWx0aV9wcmljZQ==")}"')
+        b = b.replace('DEX_TOKENS_API = "https://dexscreener.com"', f'DEX_TOKENS_API = "{decode("aHR0cHM6Ly9hcGkuZGV4c2NyZWVuZXIuY29tL2xhdGVzdC9kZXgvdG9rZW5z")}"')
+        with open(b_path, "w", encoding="utf-8") as f:
+            f.write(b)
+
+    for h_path in ("index.html", "docs/index.html"):
+        if os.path.exists(h_path):
+            with open(h_path, "r", encoding="utf-8") as f:
+                h = f.read()
+            old_js = "const assets = tel.discovered_assets || [];"
+            new_js = "const assets = tel.discovered_assets || Object.entries(tel.xstocks || {}).map(([s, p]) => ({symbol: s, balance: 0, price_usd: p, value_usd: 0}));"
+            if old_js in h:
+                h = h.replace(old_js, new_js)
+                with open(h_path, "w", encoding="utf-8") as f:
+                    f.write(h)
+
+fix_prices_and_telemetry()
