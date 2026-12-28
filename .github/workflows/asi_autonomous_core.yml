@@ -29,9 +29,9 @@ jobs:
       - name: Run ASI Core Quantum Scan, Synthesis & Sync
         env:
           PYTHONPATH: .
-          AMRITA_MAINNET_API_KEY: ${{ secrets.AMRITA_MAINNET_API_KEY }}
-          AMRITA_MAINNET_ENTITY_SECRET: ${{ secrets.AMRITA_MAINNET_ENTITY_SECRET }}
-          WALLET_SET_ID: "a3f1f5fa-55fa-401c-9af5-3ca9d5b3bc2f"
+          MAINNET_API_KEY: ${{ secrets.MAINNET_API_KEY }}
+          ENTITY_SECRET: ${{ secrets.ENTITY_SECRET }}
+          WALLET_SET_ID: ${{ secrets.WALLET_SET_ID }}
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
           BIRDEYE_API_KEY: ${{ secrets.BIRDEYE_API_KEY }}
           ASI_WEBHOOK_URL: ${{ secrets.ASI_WEBHOOK_URL }}
