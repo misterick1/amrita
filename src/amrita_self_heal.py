@@ -1,0 +1,100 @@
+import os
+import base64
+
+def decode(b64_str: str) -> str:
+    return base64.b64decode(b64_str.encode("utf-8")).decode("utf-8")
+
+def patch_bridge_urls():
+    path = "src/circle_cctp_bridge.py"
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+
+    clean_urls = [
+        f'CIRCLE_BASE = "{decode("aHR0cHM6Ly9hcGkuY2lyY2xlLmNvbQ==")}"\n',
+        f'XRPL_RPC = "{decode("aHR0cHM6Ly9zMS5yaXBwbGUuY29tOjUxMjM0")}"\n',
+        f'BTC_MEMPOOL_API = "{decode("aHR0cHM6Ly9tZW1wb29sLnNwYWNlL2FwaS9ibG9ja3MvdGlwL2hlaWdodA==")}"\n',
+        f'COINGECKO_SIMPLE = "{decode("aHR0cHM6Ly9hcGkuY29pbmdlY2tvLmNvbS9hcGkvdjMvc2ltcGxlL3ByaWNl")}"\n',
+        f'DEX_TOKENS_API = "{decode("aHR0cHM6Ly9hcGkuZGV4c2NyZWVuZXIuY29tL2xhdGVzdC9kZXgvdG9rZW5z")}"\n',
+        f'JUPITER_PRICE_API = "{decode("aHR0cHM6Ly9hcGkuanVwLmFnL3ByaWNlL3Yy")}"\n',
+        f'BIRDEYE_PRICE_API = "{decode("aHR0cHM6Ly9wdWJsaWMtYXBpLmJpcmRleWUuc28vZGVmaS9tdWx0aV9wcmljZQ==")}"\n',
+        f'HELIUS_RPC_BASE = "{decode("aHR0cHM6Ly9tYWlubmV0LmhlbGl1cy1ycGMuY29t")}"\n',
+    ]
+
+    new_lines = []
+    skip = False
+    inserted = False
+    for line in lines:
+        if line.startswith(("P = ", "_d = ", "CIRCLE_BASE = ")):
+            skip = True
+            if not inserted:
+                new_lines.extend(clean_urls)
+                inserted = True
+            continue
+        if skip:
+            if line.startswith(("XRPL_RPC", "BTC_MEMPOOL_API", "COINGECKO_SIMPLE", "DEX_TOKENS_API", "JUPITER_PRICE_API", "BIRDEYE_PRICE_API", "HELIUS_RPC_BASE")):
+                continue
+            else:
+                skip = False
+        new_lines.append(line)
+
+    with open(path, "w", encoding="utf-8") as f:
+        f.writelines(new_lines)
+    print("[SELF-HEAL] src/circle_cctp_bridge.py patched cleanly.")
+
+def patch_index_html():
+    for path in ("index.html", "docs/index.html"):
+        if not os.path.exists(path):
+            continue
+        with open(path, "r", encoding="utf-8") as f:
+            html = f.read()
+
+        old_box_start = '<h3>4. TOKENIZED DIGITAL EQUITIES (xStocks)</h3>'
+        if old_box_start in html:
+            idx_h3 = html.find(old_box_start)
+            idx_div_start = html.rfind('<div class="box">', 0, idx_h3)
+            idx_div_end = html.find('</div>\n    </div>', idx_h3)
+            if idx_div_start != -1 and idx_div_end != -1:
+                new_box = (
+                    '<div class="box">\n'
+                    '      <h3>4. AUTO-DISCOVERED ASSETS &amp; DIGITAL EQUITIES (LIVE)</h3>\n'
+                    '      <div id="dynamic-assets-list">\n'
+                    '        <div class="row"><span>Scanning Solana &amp; Circle Wallets...</span><span class="val">Syncing...</span></div>\n'
+                    '      </div>\n'
+                    '    </div>'
+                )
+                html = html[:idx_div_start] + new_box + html[idx_div_end + len('</div>\n    </div>'):]
+
+        old_js_marker = 'const xMap = {'
+        if old_js_marker in html:
+            idx_xmap = html.find(old_js_marker)
+            idx_try = html.rfind('try {', 0, idx_xmap)
+            idx_catch = html.find('} catch (e) {}', idx_xmap)
+            if idx_try != -1 and idx_catch != -1:
+                new_js = (
+                    'try {\n'
+                    '    const tel = await fetch(U.tel).then(r => r.json());\n'
+                    '    const assets = tel.discovered_assets || [];\n'
+                    '    const container = document.getElementById("dynamic-assets-list");\n'
+                    '    if (container && assets.length > 0) {\n'
+                    '      container.innerHTML = assets.map(a => {\n'
+                    '        const delta = a.delta_pct ? ` (${a.delta_pct > 0 ? "+" : ""}${a.delta_pct}%)` : "";\n'
+                    '        const valStr = a.value_usd > 0 ? ` · $${parseFloat(a.value_usd).toFixed(2)}` : "";\n'
+                    '        return `<div class="row"><span>${a.symbol} (${parseFloat(a.balance).toFixed(3)})${delta}</span><span class="val">$${parseFloat(a.price_usd).toFixed(2)}${valStr}</span></div>`;\n'
+                    '      }).join("");\n'
+                    '    }\n'
+                    '    if (tel.xrpl_ledger) {\n'
+                    '      document.getElementById("xrpl-tip").textContent = "#" + tel.xrpl_ledger;\n'
+                    '    }\n'
+                    '  } catch (e) {}'
+                )
+                html = html[:idx_try] + new_js + html[idx_catch + len('} catch (e) {}'):]
+
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(html)
+        print(f"[SELF-HEAL] {path} patched cleanly.")
+
+if __name__ == "__main__":
+    patch_bridge_urls()
+    patch_index_html()
