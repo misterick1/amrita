@@ -182,3 +182,4 @@ class CircleCCTPSettlement:
             xrpl = requests.post(XRPL_RPC, json={"method": "ledger_current", "params": [{}]}, timeout=8).json().get("result", {}).get("ledger_current_index")
         except Exception:
             xrpl = None
+        return {"strategic_5": cp, "digital_stocks": pf["xstocks_prices"], "discovered_assets": pf["discovered_assets"], "total_usdc": pf["total_usdc"], "sol_reserve": pf["sol_reserve"], "total_portfolio_usd": round(pf["total_portfolio_usd"] + pf["sol_reserve"] * cp.get("SOL", 0.0), 2), "btc_block_height": btc, "xrpl_ledger_index": xrpl}
