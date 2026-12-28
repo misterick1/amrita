@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28 00:30:30 UTC",
+  "updated": "2026-12-28 01:53:49 UTC",
   "strategic_5": {},
   "xstocks": {},
   "discovered_assets": [
@@ -53,5 +53,5 @@
   "sol_reserve": 0.0,
   "total_portfolio_usd": 0.0,
   "xrpl_ledger": null,
-  "btc_block": 981910
+  "btc_block": null
 }
