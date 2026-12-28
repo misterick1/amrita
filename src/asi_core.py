@@ -1,4 +1,5 @@
 import amrita_self_heal; amrita_self_heal.patch_bridge_urls(); amrita_self_heal.patch_index_html()
+import os
 
 import json
 import hashlib
