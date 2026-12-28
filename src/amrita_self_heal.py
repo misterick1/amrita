@@ -118,3 +118,18 @@ def ensure_unified_method():
 ensure_unified_method()
 patch_bridge_urls()
 patch_index_html()
+def fix_mainnet_discovery():
+    path = "src/circle_cctp_bridge.py"
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as f:
+        code = f.read()
+    old_u = 'u = f"{CIRCLE_BASE}/v1/w3s/wallets" + (f"?walletSetId={self.wallet_set_id}" if self.wallet_set_id else "")'
+    new_u = 'u = f"{CIRCLE_BASE}/v1/w3s/wallets"'
+    if old_u in code:
+        code = code.replace(old_u, new_u)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(code)
+        print("[SELF-HEAL] Removed walletSetId filter to scan all Mainnet wallets.")
+
+fix_mainnet_discovery()
