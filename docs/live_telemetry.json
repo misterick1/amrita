@@ -1,6 +1,57 @@
 {
-  "updated": "2026-12-28 06:09 UTC",
+  "updated": "2026-12-28 09:11:58 UTC",
+  "strategic_5": {},
   "xstocks": {},
+  "discovered_assets": [
+    {
+      "symbol": "ANTX",
+      "name": "ANTX",
+      "mint": "Xsjyz79EjIKZMehee4ZYvwwJ21KTCJ8iQ4FmdN10L",
+      "balance": 0.0,
+      "price_usd": 0.0,
+      "value_usd": 0.0,
+      "is_equity": true
+    },
+    {
+      "symbol": "NVDAX",
+      "name": "NVDAX",
+      "mint": "Xsc9qvRieVfDFGLrVsew2uj4SLTBjwk5Pxs5qth",
+      "balance": 0.0,
+      "price_usd": 0.0,
+      "value_usd": 0.0,
+      "is_equity": true
+    },
+    {
+      "symbol": "CRCLX",
+      "name": "CRCLX",
+      "mint": "Xsa6WpgpjUX9vLLEfGaM3XungEewk5YZ3p3bd1",
+      "balance": 0.0,
+      "price_usd": 0.0,
+      "value_usd": 0.0,
+      "is_equity": true
+    },
+    {
+      "symbol": "SPCXX",
+      "name": "SPCXX",
+      "mint": "Xs3w8E7urfJ8QUs4suhpbp2MEDdBtrJyw8s6LL2sg",
+      "balance": 0.0,
+      "price_usd": 0.0,
+      "value_usd": 0.0,
+      "is_equity": true
+    },
+    {
+      "symbol": "ORCLX",
+      "name": "ORCLX",
+      "mint": "XsjFmUPi1of8BXScwMNaSGBC8xSu1BDXfoQ4QjwL",
+      "balance": 0.0,
+      "price_usd": 0.0,
+      "value_usd": 0.0,
+      "is_equity": true
+    }
+  ],
+  "total_usdc": 0.0,
+  "sol_reserve": 0.0,
+  "total_portfolio_usd": 0.0,
   "xrpl_ledger": null,
   "btc_block": null
 }
