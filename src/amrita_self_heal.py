@@ -98,3 +98,21 @@ def patch_index_html():
 if __name__ == "__main__":
     patch_bridge_urls()
     patch_index_html()
+def ensure_unified_method():
+    path = "src/circle_cctp_bridge.py"
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as f:
+        code = f.read()
+    if "def get_unified_usdc_liquidity" not in code:
+        method_code = (
+            "\n    def get_unified_usdc_liquidity(self) -> Dict:\n"
+            "        d = self.discover_all_portfolio_assets()\n"
+            "        return {'status': d['status'], 'total_usdc': d['total_usdc'], 'sol_reserve': d['sol_reserve'], 'discovered_assets': d['discovered_assets'], 'total_portfolio_usd': d['total_portfolio_usd']}\n"
+        )
+        code = code.replace("    def fetch_strategic_5_and_stocks", method_code + "\n    def fetch_strategic_5_and_stocks")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(code)
+        print("[SELF-HEAL] Added get_unified_usdc_liquidity to circle_cctp_bridge.py")
+
+ensure_unified_method()
