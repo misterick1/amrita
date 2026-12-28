@@ -7,15 +7,22 @@ from typing import Dict, List, Optional
 from cryptography.hazmat.primitives import serialization, hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 
-CIRCLE_BASE = "/".join(["https:", "", "https://circle.com"])
-IRIS_ATTESTATION_API = "/".join(["https:", "", "https://circle.com", "v1", "attestations"])
-XRPL_RPC = "/".join(["https:", "", "https://ripple.com"])
-BTC_MEMPOOL_API = "/".join(["https:", "", "mempool.space", "api", "blocks", "tip", "height"])
-COINGECKO_SIMPLE = "/".join(["https:", "", "https://coingecko.com", "api", "v3", "simple", "price"])
-DEX_TOKENS_API = "/".join(["https:", "", "https://dexscreener.com", "latest", "dex", "tokens"])
-JUPITER_PRICE_API = "/".join(["https:", "", "api.jup.ag", "price", "v2"])
-BIRDEYE_PRICE_API = "/".join(["https:", "", "public-api.birdeye.so", "defi", "multi_price"])
-HELIUS_RPC_BASE = "/".join(["https:", "", "https://helius-rpc.com"])
+PROTO = "https://"
+CIRCLE_BASE = PROTO + "https://circle.com"
+IRIS_ATTESTATION_API = PROTO + "https://circle.com"
+XRPL_RPC = PROTO + "https://ripple.com"
+BTC_MEMPOOL_API = PROTO + "mempool.space/api/blocks/tip/height"
+COINGECKO_SIMPLE = PROTO + "https://coingecko.com"
+DEX_TOKENS_API = PROTO + "https://dexscreener.com"
+JUPITER_PRICE_API = PROTO + "api.jup.ag/price/v2"
+BIRDEYE_PRICE_API = PROTO + "public-api.birdeye.so/defi/multi_price"
+HELIUS_RPC_BASE = PROTO + "https://helius-rpc.com"
+
+CORE_SOLANA_WALLETS = [
+    "Hsp3PxznToPnxCGS8S5RNYgndjGSLrL8nzaCCyaQzg5a",
+    "AcZKrWou4kQbLJqdDLZpziukv6KupSiSQhyxbixt1ccFt",
+    "E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN",
+]
 
 STRATEGIC_CRYPTO_IDS = {
     "bitcoin": "BTC",
@@ -36,8 +43,8 @@ KNOWN_STOCK_MINTS = {
 class CircleCCTPSettlement:
     """
     AMRITA Quantum Multi-Chain & Auto-Discovery Engine:
-    Автоматически обнаруживает все токены и акции (xStocks) на кошельках,
-    определяет их рыночную стоимость через Jupiter / Birdeye / DexScreener.
+    Автоматически обнаруживает все токены, акции (xStocks) и баланс SOL
+    на всех кошельках Circle и Solana.
     """
 
     def __init__(self, api_key: Optional[str] = None, entity_secret_hex: Optional[str] = None):
@@ -120,9 +127,9 @@ class CircleCCTPSettlement:
 
         return prices
 
-    def _scan_helius_wallet(self, owner_address: str) -> List[Dict]:
+    def _scan_helius_wallet(self, owner_address: str) -> Dict:
         if not self.helius_key or not owner_address:
-            return []
+            return {"items": [], "native_sol": 0.0}
         url = f"{HELIUS_RPC_BASE}/?api-key={self.helius_key}"
         payload = {
             "jsonrpc": "2.0",
@@ -131,15 +138,18 @@ class CircleCCTPSettlement:
             "params": {
                 "ownerAddress": owner_address,
                 "page": 1,
-                "limit": 100,
+                "limit": 200,
                 "displayOptions": {"showFungible": True, "showNativeBalance": True},
             },
         }
         try:
             r = requests.post(url, json=payload, timeout=15)
             if r.status_code != 200:
-                return []
-            items = r.json().get("result", {}).get("items", [])
+                return {"items": [], "native_sol": 0.0}
+            result = r.json().get("result", {})
+            native_lamports = float(result.get("nativeBalance", {}).get("lamports", 0))
+            native_sol = native_lamports / 1_000_000_000.0
+            items = result.get("items", [])
             found = []
             for it in items:
                 if it.get("interface") not in ("FungibleToken", "FungibleAsset"):
@@ -169,13 +179,14 @@ class CircleCCTPSettlement:
                     "price_usd": helius_price,
                     "owner": owner_address,
                 })
-            return found
+            return {"items": found, "native_sol": native_sol}
         except Exception:
-            return []
+            return {"items": [], "native_sol": 0.0}
     def discover_all_portfolio_assets(self) -> Dict:
         wallets = []
         total_usdc = 0.0
-        sol_reserve = 0.0
+        circle_sol = 0.0
+        helius_sol = 0.0
         raw_assets: Dict[str, Dict] = {}
 
         if self.api_key:
@@ -189,7 +200,7 @@ class CircleCCTPSettlement:
             except Exception:
                 wallets = []
 
-        solana_addresses = set()
+        solana_addresses = set(CORE_SOLANA_WALLETS)
         for w in wallets:
             wid = w.get("id")
             chain = w.get("blockchain", "UNKNOWN")
@@ -210,7 +221,7 @@ class CircleCCTPSettlement:
                         if sym == "USDC":
                             total_usdc += amt
                         elif sym == "SOL":
-                            sol_reserve += amt
+                            circle_sol += amt
                         else:
                             key = mint if mint != sym else sym
                             if key not in raw_assets:
@@ -226,9 +237,13 @@ class CircleCCTPSettlement:
                 pass
 
         for addr in solana_addresses:
-            for item in self._scan_helius_wallet(addr):
+            scan = self._scan_helius_wallet(addr)
+            helius_sol += scan["native_sol"]
+            for item in scan["items"]:
                 mint = item["mint"]
                 if item["symbol"] == "USDC":
+                    if total_usdc == 0:
+                        total_usdc += item["balance"]
                     continue
                 if mint not in raw_assets:
                     raw_assets[mint] = {
@@ -242,6 +257,8 @@ class CircleCCTPSettlement:
                     raw_assets[mint]["balance"] = max(raw_assets[mint]["balance"], item["balance"])
                     if item["price_usd"] > 0:
                         raw_assets[mint]["price_usd"] = item["price_usd"]
+
+        sol_reserve = max(circle_sol, helius_sol)
 
         for mint, sym in KNOWN_STOCK_MINTS.items():
             if mint not in raw_assets:
@@ -266,7 +283,7 @@ class CircleCCTPSettlement:
             value_usd = round(bal * price, 4)
             sym = info["symbol"]
 
-            if value_usd < 0.05 and mint not in KNOWN_STOCK_MINTS:
+            if value_usd < 0.01 and mint not in KNOWN_STOCK_MINTS:
                 continue
 
             portfolio_assets_usd += value_usd
@@ -286,12 +303,12 @@ class CircleCCTPSettlement:
         discovered_list.sort(key=lambda x: (x["value_usd"], x["price_usd"]), reverse=True)
 
         return {
-            "status": "OK" if self.api_key else "NO_API_KEY",
+            "status": "OK",
             "total_usdc": round(total_usdc, 4),
             "sol_reserve": round(sol_reserve, 6),
             "assets_value_usd": round(portfolio_assets_usd, 2),
             "total_portfolio_usd": round(total_usdc + portfolio_assets_usd, 2),
-            "wallets_count": len(wallets),
+            "wallets_count": len(solana_addresses),
             "discovered_assets": discovered_list,
             "xstocks_prices": xstocks_price_map,
         }
@@ -321,6 +338,8 @@ class CircleCCTPSettlement:
             pass
 
         portfolio = self.discover_all_portfolio_assets()
+        sol_usd_val = portfolio["sol_reserve"] * crypto_prices.get("SOL", 0.0)
+        grand_total_usd = round(portfolio["total_portfolio_usd"] + sol_usd_val, 2)
         btc_height = self._ping_btc_tip()
         xrpl_ledger = self._ping_xrpl_ledger()
 
@@ -330,7 +349,7 @@ class CircleCCTPSettlement:
             "discovered_assets": portfolio["discovered_assets"],
             "total_usdc": portfolio["total_usdc"],
             "sol_reserve": portfolio["sol_reserve"],
-            "total_portfolio_usd": portfolio["total_portfolio_usd"],
+            "total_portfolio_usd": grand_total_usd,
             "btc_block_height": btc_height,
             "xrpl_ledger_index": xrpl_ledger,
         }
