@@ -4,7 +4,7 @@ import uuid
 import base64
 import requests
 from typing import Dict, List, Optional
-from cryptography.hazmat.primitives import serialization, has
+from cryptography.hazmat.primitives import serialization, hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 CIRCLE_BASE = "https://circle.com"
 IRIS_ATTESTATION_API = "https://circle.com"
