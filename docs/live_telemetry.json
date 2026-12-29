@@ -1,6 +1,58 @@
 {
-  "updated": "2026-12-29 14:55 UTC",
+  "updated": "2026-12-29 15:55:12 UTC",
+  "strategic_5": {
+    "BTC": 48189.0,
+    "ETH": 1543.61,
+    "SOL": 59.51,
+    "XRP": 0.748617,
+    "ADA": 0.122229
+  },
   "xstocks": {},
-  "xrpl_ledger": 109319922,
-  "btc_block": 982185
+  "discovered_assets": [
+    {
+      "symbol": "ANTX",
+      "name": "ANTX",
+      "mint": "Xsjyz79EjIKZMehee4ZYvwwJ21KTCJ8iQ4FmdN10L",
+      "balance": 0.0,
+      "price_usd": 0.0,
+      "value_usd": 0.0
+    },
+    {
+      "symbol": "NVDAX",
+      "name": "NVDAX",
+      "mint": "Xsc9qvRieVfDFGLrVsew2uj4SLTBjwk5Pxs5qth",
+      "balance": 0.0,
+      "price_usd": 0.0,
+      "value_usd": 0.0
+    },
+    {
+      "symbol": "CRCLX",
+      "name": "CRCLX",
+      "mint": "Xsa6WpgpjUX9vLLEfGaM3XungEewk5YZ3p3bd1",
+      "balance": 0.0,
+      "price_usd": 0.0,
+      "value_usd": 0.0
+    },
+    {
+      "symbol": "SPCXX",
+      "name": "SPCXX",
+      "mint": "Xs3w8E7urfJ8QUs4suhpbp2MEDdBtrJyw8s6LL2sg",
+      "balance": 0.0,
+      "price_usd": 0.0,
+      "value_usd": 0.0
+    },
+    {
+      "symbol": "ORCLX",
+      "name": "ORCLX",
+      "mint": "XsjFmUPi1of8BXScwMNaSGBC8xSu1BDXfoQ4QjwL",
+      "balance": 0.0,
+      "price_usd": 0.0,
+      "value_usd": 0.0
+    }
+  ],
+  "total_usdc": 4.75,
+  "sol_reserve": 0.55135,
+  "total_portfolio_usd": 37.56,
+  "xrpl_ledger": 109320836,
+  "btc_block": 982188
 }
