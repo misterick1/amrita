@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-29 16:45:01 UTC",
+  "updated": "2026-12-29 17:15:34 UTC",
   "strategic_5": {
-    "BTC": 48057.0,
-    "ETH": 1539.97,
-    "SOL": 59.56,
-    "XRP": 0.7497,
-    "ADA": 0.122493
+    "BTC": 48071.0,
+    "ETH": 1539.54,
+    "SOL": 59.45,
+    "XRP": 0.747883,
+    "ADA": 0.122395
   },
   "xstocks": {},
   "discovered_assets": [
@@ -52,7 +52,7 @@
   ],
   "total_usdc": 4.75,
   "sol_reserve": 0.55135,
-  "total_portfolio_usd": 37.59,
-  "xrpl_ledger": 109321594,
-  "btc_block": 982194
+  "total_portfolio_usd": 37.53,
+  "xrpl_ledger": 109322065,
+  "btc_block": 982196
 }
