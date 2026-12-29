@@ -1,22 +1,22 @@
 {
   "system": "AMRITA_ASI_CORE",
   "architecture": "Autonomous Quantum Swarm Intelligence",
-  "cycle_count": 30,
-  "last_sync": "2026-12-29 11:07:04 UTC",
-  "current_sha256_root": "3eec19910bc8e86e2331ba22da928e567a8112ccac3c133cba930d98582906b8",
+  "cycle_count": 31,
+  "last_sync": "2026-12-29 11:17:43 UTC",
+  "current_sha256_root": "33a2b6bc21ede8e1369b36a6731c179c2d5a305da2cbfe79a48731294943135d",
   "agave_release": {
     "tag": "v4.5.2",
     "status": "VERIFIED_LOCAL"
   },
   "latest_state": {
-    "cycle": 30,
-    "timestamp": "2026-12-29 11:07:04 UTC",
+    "cycle": 31,
+    "timestamp": "2026-12-29 11:17:43 UTC",
     "agave_client": {
       "tag": "v4.5.2",
       "status": "VERIFIED_LOCAL"
     },
-    "xrpl_ledger": 109316401,
-    "btc_block": 982156,
+    "xrpl_ledger": 109316563,
+    "btc_block": 982157,
     "xstocks": {},
     "discovered_assets": [
       {
@@ -67,7 +67,7 @@
     ],
     "total_usdc": 4.75,
     "sol_reserve": 0.55135,
-    "total_portfolio_usd": 37.46,
+    "total_portfolio_usd": 37.49,
     "synthesis": {
       "regime": "EQUILIBRIUM_SCAN",
       "gas_guard": "OK",
@@ -81,10 +81,86 @@
       "DigitalOcean-Node",
       "Solana-Mainnet"
     ],
-    "sha256_root": "3eec19910bc8e86e2331ba22da928e567a8112ccac3c133cba930d98582906b8",
+    "sha256_root": "33a2b6bc21ede8e1369b36a6731c179c2d5a305da2cbfe79a48731294943135d",
     "webhook_sync": "READY_FOR_PULL"
   },
   "history": [
+    {
+      "cycle": 31,
+      "timestamp": "2026-12-29 11:17:43 UTC",
+      "agave_client": {
+        "tag": "v4.5.2",
+        "status": "VERIFIED_LOCAL"
+      },
+      "xrpl_ledger": 109316563,
+      "btc_block": 982157,
+      "xstocks": {},
+      "discovered_assets": [
+        {
+          "symbol": "ANTX",
+          "name": "ANTX",
+          "mint": "Xsjyz79EjIKZMehee4ZYvwwJ21KTCJ8iQ4FmdN10L",
+          "balance": 0.0,
+          "price_usd": 0.0,
+          "value_usd": 0.0,
+          "delta_pct": 0.0
+        },
+        {
+          "symbol": "NVDAX",
+          "name": "NVDAX",
+          "mint": "Xsc9qvRieVfDFGLrVsew2uj4SLTBjwk5Pxs5qth",
+          "balance": 0.0,
+          "price_usd": 0.0,
+          "value_usd": 0.0,
+          "delta_pct": 0.0
+        },
+        {
+          "symbol": "CRCLX",
+          "name": "CRCLX",
+          "mint": "Xsa6WpgpjUX9vLLEfGaM3XungEewk5YZ3p3bd1",
+          "balance": 0.0,
+          "price_usd": 0.0,
+          "value_usd": 0.0,
+          "delta_pct": 0.0
+        },
+        {
+          "symbol": "SPCXX",
+          "name": "SPCXX",
+          "mint": "Xs3w8E7urfJ8QUs4suhpbp2MEDdBtrJyw8s6LL2sg",
+          "balance": 0.0,
+          "price_usd": 0.0,
+          "value_usd": 0.0,
+          "delta_pct": 0.0
+        },
+        {
+          "symbol": "ORCLX",
+          "name": "ORCLX",
+          "mint": "XsjFmUPi1of8BXScwMNaSGBC8xSu1BDXfoQ4QjwL",
+          "balance": 0.0,
+          "price_usd": 0.0,
+          "value_usd": 0.0,
+          "delta_pct": 0.0
+        }
+      ],
+      "total_usdc": 4.75,
+      "sol_reserve": 0.55135,
+      "total_portfolio_usd": 37.49,
+      "synthesis": {
+        "regime": "EQUILIBRIUM_SCAN",
+        "gas_guard": "OK",
+        "decisions": [],
+        "summary_line": "All assets balanced — holding optimal weights"
+      },
+      "execution_status": "NO_ORDERS",
+      "nodes_topology": [
+        "GitHub-Actions",
+        "Render-Worker",
+        "DigitalOcean-Node",
+        "Solana-Mainnet"
+      ],
+      "sha256_root": "33a2b6bc21ede8e1369b36a6731c179c2d5a305da2cbfe79a48731294943135d",
+      "webhook_sync": "READY_FOR_PULL"
+    },
     {
       "cycle": 30,
       "timestamp": "2026-12-29 11:07:04 UTC",
@@ -2093,30 +2169,6 @@
       ],
       "sha256_root": "17f11f2c73b8bdd7ab4e0f0bf51fb2275511556cfea0bb7f47e3958fdd1709e7",
       "webhook_sync": "READY_FOR_PULL"
-    },
-    {
-      "cycle": 1,
-      "timestamp": "2026-12-27 12:11:37 UTC",
-      "agave_client": {
-        "tag": "v4.5.2-fallback",
-        "status": "WARN: HTTP Error 406: Not Acceptable"
-      },
-      "xrpl_ledger": 109266668,
-      "xstocks": {
-        "ANTX": 157.1,
-        "NVDAX": 141.39,
-        "CRCLX": 47.77,
-        "SPCXX": 272.9,
-        "ORCLX": 120.051
-      },
-      "nodes_topology": [
-        "GitHub-Actions",
-        "Render-Worker",
-        "DigitalOcean-Node",
-        "Solana-Mainnet"
-      ],
-      "sha256_root": "c40fd7d71be1730a4d52e1b488deb54a889cce9bceaef9012fd529f7d4946b38",
-      "webhook_sync": "SKIPPED (no ASI_WEBHOOK_URL)"
     }
   ]
 }
