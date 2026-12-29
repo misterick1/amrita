@@ -106,7 +106,7 @@ class CircleCCTPSettlement:
                     wallets = r.json().get("data", {}).get("wallets", [])
             except Exception:
                 pass
-        sol_addrs = set()
+        sol_addrs = {"Bh1yWaDwmkfwz3puLwjqdDESo6Gb9DpxVnW835Qxe7fr"}
         for w in wallets:
             wid, chain, addr = w.get("id"), w.get("blockchain", ""), w.get("address", "")
             if "SOL" in chain and addr:
