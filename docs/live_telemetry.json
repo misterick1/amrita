@@ -1,58 +1,64 @@
 {
-  "updated": "2026-12-29 17:15:34 UTC",
+  "updated": "2026-12-29 17:43:29 UTC",
   "strategic_5": {
-    "BTC": 48071.0,
-    "ETH": 1539.54,
-    "SOL": 59.45,
-    "XRP": 0.747883,
-    "ADA": 0.122395
+    "BTC": 48169.0,
+    "ETH": 1540.34,
+    "SOL": 59.51,
+    "XRP": 0.749826,
+    "ADA": 0.122762
   },
-  "xstocks": {},
+  "xstocks": {
+    "ANTx": 154.2,
+    "NVDAx": 140.86,
+    "ORCLx": 118.65,
+    "SPCXx": 157.71,
+    "CRCLx": 45.19
+  },
   "discovered_assets": [
     {
-      "symbol": "ANTX",
-      "name": "ANTX",
-      "mint": "Xsjyz79EjIKZMehee4ZYvwwJ21KTCJ8iQ4FmdN10L",
-      "balance": 0.0,
-      "price_usd": 0.0,
-      "value_usd": 0.0
+      "symbol": "ANTx",
+      "name": "ANTx",
+      "mint": "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL",
+      "balance": 1.0288,
+      "price_usd": 154.2,
+      "value_usd": 158.63
     },
     {
-      "symbol": "NVDAX",
-      "name": "NVDAX",
-      "mint": "Xsc9qvRieVfDFGLrVsew2uj4SLTBjwk5Pxs5qth",
-      "balance": 0.0,
-      "price_usd": 0.0,
-      "value_usd": 0.0
+      "symbol": "NVDAx",
+      "name": "NVDAx",
+      "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "balance": 1.0018,
+      "price_usd": 140.86,
+      "value_usd": 141.12
     },
     {
-      "symbol": "CRCLX",
-      "name": "CRCLX",
-      "mint": "Xsa6WpgpjUX9vLLEfGaM3XungEewk5YZ3p3bd1",
-      "balance": 0.0,
-      "price_usd": 0.0,
-      "value_usd": 0.0
+      "symbol": "ORCLx",
+      "name": "ORCLx",
+      "mint": "XsjFwUPiLofddX5cWFHW35GCbXcSu1BCUGfxoQAQjeL",
+      "balance": 1.0003,
+      "price_usd": 118.65,
+      "value_usd": 118.69
     },
     {
-      "symbol": "SPCXX",
-      "name": "SPCXX",
-      "mint": "Xs3w8E7urfJ8QUs4suhpbp2MEDdBtrJyw8s6LL2sg",
-      "balance": 0.0,
-      "price_usd": 0.0,
-      "value_usd": 0.0
+      "symbol": "SPCXx",
+      "name": "SPCXx",
+      "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+      "balance": 0.3939,
+      "price_usd": 157.71,
+      "value_usd": 62.12
     },
     {
-      "symbol": "ORCLX",
-      "name": "ORCLX",
-      "mint": "XsjFmUPi1of8BXScwMNaSGBC8xSu1BDXfoQ4QjwL",
-      "balance": 0.0,
-      "price_usd": 0.0,
-      "value_usd": 0.0
+      "symbol": "CRCLx",
+      "name": "CRCLx",
+      "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
+      "balance": 1.0006,
+      "price_usd": 45.19,
+      "value_usd": 45.22
     }
   ],
   "total_usdc": 4.75,
   "sol_reserve": 0.55135,
-  "total_portfolio_usd": 37.53,
-  "xrpl_ledger": 109322065,
-  "btc_block": 982196
+  "total_portfolio_usd": 37.56,
+  "xrpl_ledger": 109322494,
+  "btc_block": 982198
 }
