@@ -233,7 +233,18 @@
 
       try {
         const tel = await fetch(U.tel).then(r => r.json());
-        const eq = tel.xstocks || {};
+        const listEl = document.getElementById("dynamic-assets-list");
+    const assets = Array.isArray(tel.discovered_assets) ? tel.discovered_assets : [];
+    if (listEl && assets.length > 0) {
+      listEl.innerHTML = assets.slice(0, 25).map(a => {
+        const s = a.symbol || "TOKEN";
+        const b = Number(a.balance || 0).toFixed(4);
+        const p = Number(a.price_usd || 0) < 0.01 ? Number(a.price_usd || 0).toFixed(6) : Number(a.price_usd || 0).toFixed(2);
+        const v = Number(a.value_usd || 0).toFixed(2);
+        return `<div class="row"><span><strong>${s}</strong> (${b} @ $${p})</span><span class="val">$${v}</span></div>`;
+      }).join("");
+    }
+    const eq = tel.xstocks || {};
         const map = { ANTX: "s-antx", NVDAX: "s-nvdax", ORCLX: "s-orclx", SPCXX: "s-spcxx", CRCLX: "s-crclx" };
         Object.entries(map).forEach(([sym, elId]) => {
           if (eq[sym]) {
