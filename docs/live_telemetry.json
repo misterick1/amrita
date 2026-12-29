@@ -1,18 +1,18 @@
 {
-  "updated": "2026-12-29 17:43:29 UTC",
+  "updated": "2026-12-29 18:59:51 UTC",
   "strategic_5": {
-    "BTC": 48169.0,
-    "ETH": 1540.34,
-    "SOL": 59.51,
-    "XRP": 0.749826,
-    "ADA": 0.122762
+    "BTC": 47931.0,
+    "ETH": 1533.11,
+    "SOL": 59.16,
+    "XRP": 0.747368,
+    "ADA": 0.122126
   },
   "xstocks": {
-    "ANTx": 154.2,
-    "NVDAx": 140.86,
-    "ORCLx": 118.65,
-    "SPCXx": 157.71,
-    "CRCLx": 45.19
+    "ANTx": 153.19,
+    "NVDAx": 140.086,
+    "ORCLx": 117.93,
+    "SPCXx": 156.95,
+    "CRCLx": 44.92
   },
   "discovered_assets": [
     {
@@ -20,45 +20,45 @@
       "name": "ANTx",
       "mint": "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL",
       "balance": 1.0288,
-      "price_usd": 154.2,
-      "value_usd": 158.63
+      "price_usd": 153.19,
+      "value_usd": 157.6
     },
     {
       "symbol": "NVDAx",
       "name": "NVDAx",
       "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
       "balance": 1.0018,
-      "price_usd": 140.86,
-      "value_usd": 141.12
+      "price_usd": 140.086,
+      "value_usd": 140.34
     },
     {
       "symbol": "ORCLx",
       "name": "ORCLx",
       "mint": "XsjFwUPiLofddX5cWFHW35GCbXcSu1BCUGfxoQAQjeL",
       "balance": 1.0003,
-      "price_usd": 118.65,
-      "value_usd": 118.69
+      "price_usd": 117.93,
+      "value_usd": 117.97
     },
     {
       "symbol": "SPCXx",
       "name": "SPCXx",
       "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
       "balance": 0.3939,
-      "price_usd": 157.71,
-      "value_usd": 62.12
+      "price_usd": 156.95,
+      "value_usd": 61.82
     },
     {
       "symbol": "CRCLx",
       "name": "CRCLx",
       "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
       "balance": 1.0006,
-      "price_usd": 45.19,
-      "value_usd": 45.22
+      "price_usd": 44.92,
+      "value_usd": 44.95
     }
   ],
   "total_usdc": 4.75,
   "sol_reserve": 0.55135,
-  "total_portfolio_usd": 37.56,
-  "xrpl_ledger": 109322494,
-  "btc_block": 982198
+  "total_portfolio_usd": 37.37,
+  "xrpl_ledger": 109323674,
+  "btc_block": 982201
 }
