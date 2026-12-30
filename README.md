@@ -19,7 +19,7 @@ https://youtube.com/shorts/SQnNT_N9Oow?is=m4a1aYKbiUkF3kWu
 - **`src/` & `amrita/`** — Autonomous multi-agent swarm orchestration, telemetry engine, and Circle programmable wallet integration.
 - **`.github/workflows/`** — Automated CI/CD swarm execution pipelines (~1M+ automated runs).
 - **`docs/` & `book/`** — Full technical architecture, protocol specifications, and the 110 functional agent-node token registry.
-- **`scripts/` & `tools/`** — Deployment, monitoring, and swarm management utilities.
+- **`scripts/` & `tools/`** — Deployment, monitoring, and swarm 
 
 ---
 ## Vision & Architecture: The "Body & Wings" Swarm Topology
