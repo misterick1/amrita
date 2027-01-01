@@ -1,18 +1,17 @@
 {
-  "updated": "2027-01-01 11:37:18 UTC",
+  "updated": "2027-01-01 19:20:34 UTC",
   "strategic_5": {
-    "BTC": 49484.0,
-    "ETH": 1613.99,
-    "SOL": 60.72,
-    "XRP": 0.750137,
-    "ADA": 0.128264
+    "BTC": 48999.0,
+    "ETH": 1610.36,
+    "SOL": 60.59,
+    "XRP": 0.750043,
+    "ADA": 0.127369
   },
   "xstocks": {
-    "ANTx": 143.078,
-    "NVDAx": 135.76,
-    "ORCLx": 111.48,
-    "SPCXx": 152.54,
-    "CRCLx": 44.38
+    "ANTx": 144.92,
+    "NVDAx": 135.73,
+    "SPCXx": 153.16,
+    "CRCLx": 44.18
   },
   "discovered_assets": [
     {
@@ -20,45 +19,37 @@
       "name": "ANTx",
       "mint": "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL",
       "balance": 1.0288,
-      "price_usd": 143.078,
-      "value_usd": 147.19
+      "price_usd": 144.92,
+      "value_usd": 149.09
     },
     {
       "symbol": "NVDAx",
       "name": "NVDAx",
       "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
       "balance": 1.0018,
-      "price_usd": 135.76,
-      "value_usd": 136.01
-    },
-    {
-      "symbol": "ORCLx",
-      "name": "ORCLx",
-      "mint": "XsjFwUPiLofddX5cWFHW35GCbXcSu1BCUGfxoQAQjeL",
-      "balance": 1.0003,
-      "price_usd": 111.48,
-      "value_usd": 111.51
+      "price_usd": 135.73,
+      "value_usd": 135.98
     },
     {
       "symbol": "SPCXx",
       "name": "SPCXx",
       "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
       "balance": 0.3939,
-      "price_usd": 152.54,
-      "value_usd": 60.08
+      "price_usd": 153.16,
+      "value_usd": 60.33
     },
     {
       "symbol": "CRCLx",
       "name": "CRCLx",
       "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
       "balance": 1.0006,
-      "price_usd": 44.38,
-      "value_usd": 44.41
+      "price_usd": 44.18,
+      "value_usd": 44.21
     }
   ],
   "total_usdc": 4.75,
   "sol_reserve": 0.55135,
-  "total_portfolio_usd": 38.23,
-  "xrpl_ledger": 109383850,
-  "btc_block": 982611
+  "total_portfolio_usd": 38.16,
+  "xrpl_ledger": 109391079,
+  "btc_block": 982650
 }
