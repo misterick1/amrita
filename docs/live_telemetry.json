@@ -1,64 +1,6 @@
 {
-  "updated": "2027-01-02 00:52:07 UTC",
-  "strategic_5": {
-    "BTC": 46871.0,
-    "ETH": 1537.08,
-    "SOL": 57.63,
-    "XRP": 0.720652,
-    "ADA": 0.120634
-  },
-  "xstocks": {
-    "ANTx": 141.4,
-    "NVDAx": 132.92,
-    "ORCLx": 110.63,
-    "SPCXx": 151.86,
-    "CRCLx": 42.26
-  },
-  "discovered_assets": [
-    {
-      "symbol": "ANTx",
-      "name": "ANTx",
-      "mint": "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL",
-      "balance": 1.0288,
-      "price_usd": 141.4,
-      "value_usd": 145.47
-    },
-    {
-      "symbol": "NVDAx",
-      "name": "NVDAx",
-      "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
-      "balance": 1.0018,
-      "price_usd": 132.92,
-      "value_usd": 133.16
-    },
-    {
-      "symbol": "ORCLx",
-      "name": "ORCLx",
-      "mint": "XsjFwUPiLofddX5cWFHW35GCbXcSu1BCUGfxoQAQjeL",
-      "balance": 1.0003,
-      "price_usd": 110.63,
-      "value_usd": 110.66
-    },
-    {
-      "symbol": "SPCXx",
-      "name": "SPCXx",
-      "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
-      "balance": 0.3939,
-      "price_usd": 151.86,
-      "value_usd": 59.82
-    },
-    {
-      "symbol": "CRCLx",
-      "name": "CRCLx",
-      "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
-      "balance": 1.0006,
-      "price_usd": 42.26,
-      "value_usd": 42.28
-    }
-  ],
-  "total_usdc": 4.75,
-  "sol_reserve": 0.55135,
-  "total_portfolio_usd": 36.52,
-  "xrpl_ledger": 109396038,
-  "btc_block": 982691
+  "updated": "2027-01-02 05:57 UTC",
+  "xstocks": {},
+  "xrpl_ledger": 109400713,
+  "btc_block": 982720
 }
