@@ -36,8 +36,8 @@ jobs:
       - name: Execute Telegram Reporter
         env:
           # GitHub Actions автоматически возьмет их из настроек репозитория
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_BOT_TOKEN: "${{ secrets.TELEGRAM_BOT_TOKEN }}"
+          TELEGRAM_CHAT_ID: "${{ secrets.TELEGRAM_CHAT_ID }}"
         run: |
           if [ -f "telegram_reporter.py" ]; then
             timeout -k 5 60s python telegram_reporter.py || echo "✨ Отчёт telegram_reporter.py завершён."
