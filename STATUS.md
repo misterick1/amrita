@@ -1,6 +1,6 @@
 # AMRITA-MIR — Live Mainnet Swarm Telemetry
 
-**Last Autonomous Sync:** **2027-01-02 01:01 UTC**
+**Last Autonomous Sync:** **2027-01-02 16:44 UTC**
 
 | Metric | Live Mainnet Value |
 | :--- | :--- |
@@ -9,11 +9,11 @@
 | **Creator Core (Body)** | `Bh1yWaBWeFmz1puJwjgD6e5con8DpxvmwB35Qqe7fr` |
 | **Gas & Ops Node** | `E2stbdLmLAxm435UQRtrvLRu7nJowencNYE9aLtrcYuN` |
 | **Active Token Nodes** | **103** (2 Body Core + 101 Wings) |
-| **SOL Gas Reserve** | `0.5513` SOL (~$31.69) |
-| **Body Core Value** | **~$9.06 USDC** |
+| **SOL Gas Reserve** | `0.5513` SOL (~$31.29) |
+| **Body Core Value** | **~$9.05 USDC** |
 | **Wings Swarm Value** | **~$0.00 USDC** |
-| **Total Portfolio Value** | **~$40.75 USDC** |
-| **Post-Quantum Guard** | Nonce **#1** (`6b8b62e6b767d4e4...`) |
+| **Total Portfolio Value** | **~$40.34 USDC** |
+| **Post-Quantum Guard** | Nonce **#1** (`2260e2341659760c...`) |
 | **Top 3 Wing Leaders** | #1 pQsYK..pump ($0.00) | #2 HgZo4..pump ($0.00) | #3 Hfhtp..pump ($0.00) |
 | **Execution Mode** | `REPORT_ONLY` |
 
