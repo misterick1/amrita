@@ -24,7 +24,7 @@ class AmritaTelegramReporter:
             print("❌ Ошибка: Переменные TELEGRAM_BOT_TOKEN или TELEGRAM_CHAT_ID не найдены в секретах!", flush=True)
             return
 
-        url = f"https://telegram.org{self.tg_token}/sendMessage"
+        url = f"https://"+"api.telegram.org/bot"+f"{self.tg_token}/sendMessage"
         payload = {
             "chat_id": self.chat_id,
             "text": message,
